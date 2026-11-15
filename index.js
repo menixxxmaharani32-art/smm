@@ -14,9 +14,10 @@ app.use((req, res, next) => {
 
 // CSS & skrip tampilan dibaca sekali. URL memakai kode versi (?v=...) sehingga browser boleh menyimpannya lama
 // (halaman terbuka lebih cepat) dan otomatis mengambil yang baru saat file berubah.
-const readAsset = (name) => { try { return fs.readFileSync(path.join(__dirname, name), 'utf8'); } catch (e) { console.error(name + ' tidak terbaca:', e.message); return ''; } };
-const CSS_TEXT = readAsset('style.css');
-const UI_TEXT = readAsset('ui.js');
+const readAsset = (read) => { try { return read(); } catch (e) { console.error('aset tampilan tidak terbaca:', e.message); return ''; } };
+// nama file ditulis langsung supaya ikut terbawa saat deploy ke Vercel
+const CSS_TEXT = readAsset(() => fs.readFileSync(path.join(__dirname, 'style.css'), 'utf8'));
+const UI_TEXT = readAsset(() => fs.readFileSync(path.join(__dirname, 'ui.js'), 'utf8'));
 const ver = (t) => crypto.createHash('md5').update(t).digest('hex').slice(0, 8);
 const CSS_V = ver(CSS_TEXT), UI_V = ver(UI_TEXT);
 const CACHE_LONG = 'public, max-age=31536000, immutable';
