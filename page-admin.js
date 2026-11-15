@@ -158,7 +158,7 @@ document.querySelectorAll('#o_f .chip').forEach(b=>b.onclick=()=>{ofil=b.dataset
 $('#o_q').addEventListener('input',()=>{clearTimeout(otm);otm=setTimeout(loadOrd,350)});
 function tab(t){document.querySelectorAll('[data-p]').forEach(e=>e.classList.toggle('hide',e.dataset.p!==t));
  document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.t===t)));
- if(t==='ord')loadOrd();if(t==='dp')loadDeposits();if(t==='us')loadUsers();if(t==='rec')loadRec()}
+ if(t==='ord')loadOrd();if(t==='dp')loadDeposits();if(t==='us')loadUsers();if(t==='rec')loadRec();lazyTab(t)}
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>tab(b.dataset.t));
 $('#godp').onclick=()=>tab('dp');
 function item(t,sub,fn){const b=document.createElement('button');b.type='button';b.className='item';
@@ -229,17 +229,20 @@ $('#loadsv').onclick=async()=>{const m=$('#svmsg');say(m,true,'Mengimpor semua l
  try{const d=await post('/api/services/sync');d.status?say(m,true,d.count+' layanan berhasil diimpor.'):say(m,false,errOf(d))}catch{}};
 
 /* ---------- Deposit ---------- */
-function depRow(x,pending){const row=document.createElement('div');row.className='ord';
- const a=document.createElement('b');a.textContent=x.username;
- const v=document.createElement('p');v.style.fontWeight='700';v.textContent=rp(x.amount);
- const m=document.createElement('p');m.className='muted';m.textContent=when(x.created_at);row.append(a,v,m);
- if(!pending){const s=document.createElement('p');s.style.fontWeight='600';s.style.color=x.status==='approved'?'var(--accent)':'var(--danger)';
-  s.textContent=x.status==='approved'?'Disetujui':'Ditolak';row.append(s);return row}
+function depRow(x,pending){const row=document.createElement('div');row.className='dcard';
+ const h=document.createElement('div');h.className='dcard-h';
+ const av=document.createElement('span');av.className='av';av.textContent=String(x.username||'?').charAt(0).toUpperCase();
+ const who=document.createElement('div');const a=document.createElement('b');a.textContent=x.username;
+ const m=document.createElement('small');m.className='muted dd';m.textContent=when(x.created_at);who.append(a,m);h.append(av,who);
+ const v=document.createElement('div');v.className='amt';v.textContent=rp(x.amount);
+ const sp=document.createElement('span');
+ if(!pending){sp.className='pill '+(x.status==='approved'?'approved':'rejected');sp.textContent=x.status==='approved'?'Disetujui':'Ditolak';h.append(sp);row.append(h,v);return row}
+ sp.className='pill pending';sp.textContent=x.has_proof?'Bukti diunggah':'Belum ada bukti';h.append(sp);row.append(h,v);
  const bar=document.createElement('div');bar.className='row';
  if(x.has_proof){const pb=btn('Lihat bukti','ghost',async()=>{
   const old=row.querySelector('img');if(old){old.remove();pb.textContent='Lihat bukti';return}
   pb.disabled=true;try{const d=await api('/api/admin/deposits/'+x.id+'/proof');
-   if(d.proof){const i=document.createElement('img');i.src=d.proof;i.alt='Bukti transfer';i.style.cssText='max-width:100%;border-radius:12px;margin-top:12px;display:block';row.append(i);pb.textContent='Sembunyikan bukti'}
+   if(d.proof){const i=document.createElement('img');i.src=d.proof;i.alt='Bukti transfer';i.className='proof';row.append(i);pb.textContent='Sembunyikan bukti'}
    else alert(errOf(d))}catch{}pb.disabled=false});bar.append(pb)}
  const ok=btn('Setujui','',async()=>{
   if(!confirm('Setujui deposit '+rp(x.amount)+' untuk '+x.username+'? Saldo langsung masuk ke akun pembeli.'))return;
@@ -410,7 +413,11 @@ $('#logout').onclick=async()=>{try{await fetch('/api/logout',{method:'POST'})}ca
 async function loadAn(){try{const d=await api('/api/admin/announce');if(d.status)$('#an_t').value=d.text||''}catch{}}
 $('#anf').onsubmit=async e=>{e.preventDefault();const d=await post('/api/admin/announce',{text:$('#an_t').value});
  say($('#an_msg'),d.status,d.status?(d.text?'Pemberitahuan tersimpan.':'Pemberitahuan dikosongkan (disembunyikan).'):errOf(d))};
-init();loadMt();loadMk();loadCp();loadLogo();loadWa();loadAn();loadDeposits();loadUsers();loadPay();loadTut();loadRevenue();setTimeout(syncAll,2500);
+// Dasbor dibuka lebih ringan: hanya data beranda & deposit yang dimuat awal. Data Pembayaran dan Pengaturan (termasuk foto QRIS/tutorial yang besar) baru diambil saat tabnya dibuka.
+init();loadDeposits();loadRevenue();setTimeout(syncAll,2500);
+const lazyDone={};
+function once(k,fn){if(!lazyDone[k]){lazyDone[k]=1;fn()}}
+function lazyTab(t){if(t==='pay')once('pay',()=>{loadPay();loadTut()});if(t==='set')once('set',()=>{loadMt();loadMk();loadCp();loadLogo();loadWa();loadAn()})}
 /* ---------- Notifikasi push (seperti alzDev) ---------- */
 const PUSH_OK=('serviceWorker' in navigator)&&('PushManager' in window)&&('Notification' in window);
 let pushOn=false,lastEv=0;

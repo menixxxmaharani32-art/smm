@@ -12,10 +12,16 @@ app.use((req, res, next) => {
   next();
 });
 
-let CSS_TEXT = '';
-try { CSS_TEXT = fs.readFileSync(path.join(__dirname, 'style.css'), 'utf8'); }
-catch (e) { console.error('style.css tidak terbaca:', e.message); }
-app.get('/style.css', (req, res) => res.type('css').send(CSS_TEXT));
+// CSS & skrip tampilan dibaca sekali. URL memakai kode versi (?v=...) sehingga browser boleh menyimpannya lama
+// (halaman terbuka lebih cepat) dan otomatis mengambil yang baru saat file berubah.
+const readAsset = (name) => { try { return fs.readFileSync(path.join(__dirname, name), 'utf8'); } catch (e) { console.error(name + ' tidak terbaca:', e.message); return ''; } };
+const CSS_TEXT = readAsset('style.css');
+const UI_TEXT = readAsset('ui.js');
+const ver = (t) => crypto.createHash('md5').update(t).digest('hex').slice(0, 8);
+const CSS_V = ver(CSS_TEXT), UI_V = ver(UI_TEXT);
+const CACHE_LONG = 'public, max-age=31536000, immutable';
+app.get('/style.css', (req, res) => { res.set('Cache-Control', req.query.v ? CACHE_LONG : 'no-cache'); res.type('css').send(CSS_TEXT); });
+app.get('/ui.js', (req, res) => { res.set('Cache-Control', req.query.v ? CACHE_LONG : 'no-cache'); res.type('js').send(UI_TEXT); });
 
 /* ================= Auth: cookie bertanda tangan ================= */
 const secret = () => process.env.SESSION_SECRET || '';
@@ -894,8 +900,10 @@ require('./deposit')(app, { rest, rpc, getSettings, saveSettings, adminOnly, buy
 /* ================= Halaman ================= */
 const page = (title, body, script, cls) => `<!doctype html><html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/style.css"></head><body class="${cls || ''}"><main class="${cls || ''}">${body}</main><script>${script}</script></body></html>`;
+<script>try{var t=localStorage.getItem('ap-theme')||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css?v=${CSS_V}"></head><body class="${cls || ''}"><main class="${cls || ''}">${body}</main><script>${script}</script><script src="/ui.js?v=${UI_V}" defer></script></body></html>`;
 
 const LOGIN = page('Alzz Pedia', `
 <div class="brand"><span class="logo">A<img class="logo-img" src="/logo" alt="" onerror="this.remove()" onload="this.parentNode.classList.add('has-img')"></span><span>Alzz Pedia</span></div>
