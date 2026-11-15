@@ -590,3 +590,6 @@ main.auth .logo,main:has(#auth:not(.hide)) .logo{width:160px;height:160px;border
 #mt h1{font-size:1.4rem;margin:0}
 #mt p{margin:0}
 #mt button{width:auto;margin-top:12px;padding:10px 22px}
+
+/* captcha daftar */
+#a_cf{margin-top:12px;min-height:65px;display:flex;justify-content:center}

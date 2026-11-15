@@ -79,6 +79,12 @@ module.exports = {
 <label for="mt_msg">Pesan untuk pembeli</label><input id="mt_msg" maxlength="200" placeholder="Opsional">
 <div class="err" id="mt_say" role="status"></div>
 <div class="row"><button type="submit" id="mt_btn">Aktifkan maintenance</button></div></form>
+<form class="box" id="cpf" autocomplete="off"><h2>Captcha pendaftaran</h2>
+<p id="cp_state" style="margin-top:8px;font-weight:700">Status: …</p>
+<label for="cp_site">Site key</label><input id="cp_site" autocapitalize="none" autocomplete="off">
+<label for="cp_secret">Secret key</label><input id="cp_secret" type="password" autocomplete="new-password">
+<div class="err" id="cp_msg" role="status"></div>
+<div class="row"><button type="submit">Simpan</button><button type="button" class="ghost hide" id="cp_off">Matikan</button></div></form>
 <form class="box" id="logof" autocomplete="off"><h2>Logo / foto profil</h2>
 <div id="lg_prev" style="margin-top:12px"></div>
 <label for="lg_img">Pilih foto</label><input id="lg_img" type="file" accept="image/*">
@@ -369,6 +375,15 @@ $('#mkf').onsubmit=async e=>{e.preventDefault();
  const d=await post('/api/admin/markups',{ids:$('#mk_ids').value,percent:$('#mk_pct').value});
  if(d.status){let t='Tersimpan ('+d.saved.length+' layanan).';if(d.notFound&&d.notFound.length)t+=' ID tidak ditemukan: '+d.notFound.join(', ');say($('#mk_msg'),true,t);$('#mk_ids').value='';loadMk()}else say($('#mk_msg'),false,errOf(d))};
 
+/* ---------- Captcha pendaftaran ---------- */
+function drawCp(on){$('#cp_state').textContent=on?'Status: Aktif':'Status: Nonaktif';$('#cp_state').style.color=on?'var(--ok)':'var(--muted)';$('#cp_off').classList.toggle('hide',!on)}
+async function loadCp(){try{const d=await api('/api/admin/captcha');if(d.status){$('#cp_site').value=d.site||'';$('#cp_secret').value='';$('#cp_secret').placeholder=d.has_secret?'Sudah diisi':'';drawCp(!!(d.site&&d.has_secret))}}catch{}}
+$('#cpf').onsubmit=async e=>{e.preventDefault();
+ const d=await post('/api/admin/captcha',{site:$('#cp_site').value.trim(),secret:$('#cp_secret').value.trim()});
+ say($('#cp_msg'),d.status,d.status?'Captcha aktif.':errOf(d));if(d.status)loadCp()};
+$('#cp_off').onclick=async()=>{if(!confirm('Matikan captcha pendaftaran?'))return;
+ const d=await post('/api/admin/captcha',{off:true});say($('#cp_msg'),d.status,d.status?'Captcha dimatikan.':errOf(d));if(d.status)loadCp()};
+
 /* ---------- Mode maintenance ---------- */
 let mtOn=false;
 function drawMt(){$('#mt_state').textContent=mtOn?'Status: AKTIF':'Status: Nonaktif';$('#mt_state').style.color=mtOn?'var(--danger)':'var(--ok)';$('#mt_btn').textContent=mtOn?'Matikan maintenance':'Aktifkan maintenance'}
@@ -395,7 +410,7 @@ $('#logout').onclick=async()=>{try{await fetch('/api/logout',{method:'POST'})}ca
 async function loadAn(){try{const d=await api('/api/admin/announce');if(d.status)$('#an_t').value=d.text||''}catch{}}
 $('#anf').onsubmit=async e=>{e.preventDefault();const d=await post('/api/admin/announce',{text:$('#an_t').value});
  say($('#an_msg'),d.status,d.status?(d.text?'Pemberitahuan tersimpan.':'Pemberitahuan dikosongkan (disembunyikan).'):errOf(d))};
-init();loadMt();loadMk();loadLogo();loadWa();loadAn();loadDeposits();loadUsers();loadPay();loadTut();loadRevenue();setTimeout(syncAll,2500);
+init();loadMt();loadMk();loadCp();loadLogo();loadWa();loadAn();loadDeposits();loadUsers();loadPay();loadTut();loadRevenue();setTimeout(syncAll,2500);
 /* ---------- Notifikasi push (seperti alzDev) ---------- */
 const PUSH_OK=('serviceWorker' in navigator)&&('PushManager' in window)&&('Notification' in window);
 let pushOn=false,lastEv=0;

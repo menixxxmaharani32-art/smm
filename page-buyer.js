@@ -14,6 +14,7 @@ module.exports = {
 <label class="remember" id="a_rm"><input type="checkbox" id="a_rem"><span>Ingat saya</span></label>
 <div id="a_p2" class="hide"><label for="a_pass2">Ulangi password</label><input id="a_pass2" type="password" autocomplete="new-password"></div>
 <p class="muted" id="a_hint" style="margin-top:8px;font-size:.88rem"></p>
+<div id="a_cf" class="hide"></div>
 <div class="err" id="a_msg" role="alert"></div>
 <div id="a_ok" role="status" style="color:var(--accent);font-weight:600;font-size:.92rem"></div>
 <button type="submit" id="a_go" style="width:100%">Masuk</button></form>
@@ -126,6 +127,13 @@ setInterval(()=>{if(document.hidden||$('#mt').classList.contains('hide'))return;
 const note=(el,k,t)=>{el.style.color=k==='ok'?'var(--ok)':k==='info'?'var(--muted)':'';el.textContent=t};
 let SV=[],sel=null,tot=0,me=null,loaded=false,mode='in';
 
+/* ---------- Captcha daftar (Cloudflare Turnstile) ---------- */
+let capSite='',capId=null,capTok='';
+function capShow(){if(!capSite)return;$('#a_cf').classList.remove('hide');
+ if(window.turnstile){if(capId===null)capId=turnstile.render('#a_cf',{sitekey:capSite,size:window.innerWidth<400?'compact':'normal',theme:document.documentElement.getAttribute('data-theme')==='light'?'light':'dark',callback:t=>{capTok=t},'expired-callback':()=>{capTok=''},'error-callback':()=>{capTok=''}})}
+ else if(!document.getElementById('cf-api')){const sc=document.createElement('script');sc.id='cf-api';sc.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';sc.async=true;sc.onload=capShow;document.head.append(sc)}}
+function capReset(){capTok='';if(window.turnstile&&capId!==null){try{turnstile.reset(capId)}catch(e){}}}
+fetch('/api/captcha').then(r=>r.json()).then(d=>{if(d&&d.site){capSite=d.site;if(mode==='up')capShow()}}).catch(()=>{});
 /* ---------- Masuk / Daftar ---------- */
 function head(){
  $('#ttl').textContent=me?'Pilih layanan':(mode==='in'?'Masuk':'Daftar');
@@ -138,10 +146,10 @@ function setMode(m){mode=m;
  $('#a_swl').textContent=m==='in'?'Daftar':'Masuk';
  $('#a_p2').classList.toggle('hide',m==='in');$('#a_rm').classList.toggle('hide',m==='up');$('#a_pass2').required=(m==='up');$('#a_pass2').value='';
  $('#auth').classList.toggle('up',m==='up');
- $('#a_msg').textContent='';$('#a_ok').textContent='';head()}
+ $('#a_msg').textContent='';$('#a_ok').textContent='';if(m==='up')capShow();else $('#a_cf').classList.add('hide');head()}
 $('#a_swl').onclick=e=>{e.preventDefault();setMode(mode==='in'?'up':'in')};
-$('#af').onsubmit=async e=>{e.preventDefault();if(mode==='up'&&$('#a_pass').value!==$('#a_pass2').value){$('#a_ok').textContent='';$('#a_msg').textContent='Password dan ulangi password tidak sama.';$('#a_pass2').focus();return}const go=$('#a_go');go.disabled=true;$('#a_msg').textContent='';$('#a_ok').textContent='';
- try{const d=await post('/api/buyer/'+(mode==='in'?'login':'register'),{username:$('#a_user').value,password:$('#a_pass').value,remember:$('#a_rem').checked});
+$('#af').onsubmit=async e=>{e.preventDefault();if(mode==='up'&&$('#a_pass').value!==$('#a_pass2').value){$('#a_ok').textContent='';$('#a_msg').textContent='Password dan ulangi password tidak sama.';$('#a_pass2').focus();return}if(mode==='up'&&capSite&&!capTok){$('#a_ok').textContent='';$('#a_msg').textContent='Centang "Saya bukan robot" dulu.';return}const go=$('#a_go');go.disabled=true;$('#a_msg').textContent='';$('#a_ok').textContent='';
+ try{const d=await post('/api/buyer/'+(mode==='in'?'login':'register'),{username:$('#a_user').value,password:$('#a_pass').value,remember:$('#a_rem').checked,cf:capTok});if(mode==='up')capReset();
   if(!d.status)$('#a_msg').textContent=d.error||'Gagal.';
   else if(mode==='up'){$('#a_pass').value='';setMode('in');$('#a_ok').textContent='Akun berhasil terdaftar. Silakan login.';$('#a_pass').focus()}
   else{$('#a_pass').value='';await loadMe()}}

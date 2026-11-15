@@ -333,9 +333,35 @@ app.get('/api/catalog', buyerOnly, run(async () => {
   return { status: true, rec: recIds(st), data: rows.map((x) => ({ id: x.id, category: x.category, name: x.name, price: sellUnit(x.price, mk(x.id)), min: num(x.min), max: num(x.max) })) };
 }));
 
+// Captcha "saya bukan robot" (Cloudflare Turnstile) untuk pendaftaran. Aktif jika Site key & Secret key diisi di dasbor admin.
+const captchaCfg = async () => { const st = await getSettings(); return st.turnstile_site && st.turnstile_secret ? { site: st.turnstile_site, secret: st.turnstile_secret } : null; };
+app.get('/api/captcha', run(async () => { const c = await captchaCfg(); return { status: true, site: c ? c.site : '' }; }));
+app.get('/api/admin/captcha', adminOnly, run(async () => { const st = await getSettings(); return { status: true, site: st.turnstile_site || '', has_secret: !!st.turnstile_secret }; }));
+app.post('/api/admin/captcha', adminOnly, run(async (req, res) => {
+  const b = req.body || {};
+  if (b.off) { await saveSettings({ turnstile_site: '', turnstile_secret: '' }); return { status: true, on: false }; }
+  const st = await getSettings();
+  const site = String(b.site || '').trim() || st.turnstile_site || '';
+  const secret = String(b.secret || '').trim() || st.turnstile_secret || '';
+  if (!site || !secret) { res.status(400); return { status: false, error: 'Isi Site key dan Secret key.' }; }
+  if (!/^[A-Za-z0-9_-]{8,100}$/.test(site) || secret.length > 200) { res.status(400); return { status: false, error: 'Site key atau Secret key tidak valid.' }; }
+  await saveSettings({ turnstile_site: site, turnstile_secret: secret });
+  return { status: true, on: true };
+}));
 app.post('/api/buyer/register', run(async (req, res) => {
   const mt = await maintState(); if (mt.on) return maintReply(res, mt);
   if (limited(req, 'reg')) return { status: false, error: 'Terlalu banyak percobaan. Coba lagi nanti.' };
+  const cap = await captchaCfg();
+  if (cap) {
+    const tok = String((req.body || {}).cf || '');
+    if (!tok) return { status: false, error: 'Centang "Saya bukan robot" dulu.' };
+    let ok = false;
+    try {
+      const rv = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', { method: 'POST', body: new URLSearchParams({ secret: cap.secret, response: tok }), signal: AbortSignal.timeout(5000) });
+      ok = !!((await rv.json()).success);
+    } catch (e) { return { status: false, error: 'Verifikasi robot belum bisa diproses. Coba lagi.' }; }
+    if (!ok) return { status: false, error: 'Verifikasi "saya bukan robot" gagal. Coba lagi.' };
+  }
   if (await regBlocked(req)) return { status: false, error: 'Pendaftaran dari jaringan ini sudah mencapai batas (maksimal ' + REG_MAX + ' akun per jam). Coba lagi nanti.' };
   const username = String((req.body || {}).username || '').trim().toLowerCase();
   const password = String((req.body || {}).password || '');
