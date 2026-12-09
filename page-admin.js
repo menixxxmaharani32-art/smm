@@ -226,7 +226,7 @@ $('#waf').onsubmit=async e=>{e.preventDefault();
  say($('#wa_msg'),d.status,d.status?(d.wa?'Tersimpan. Pembeli bisa chat ke +'+d.wa+'.':'Nomor dihapus. Tombol bantuan disembunyikan.'):errOf(d));
  if(d.status)$('#wa_no').value=d.wa||''};
 $('#loadsv').onclick=async()=>{const m=$('#svmsg');say(m,true,'Mengimpor semua layanan, tunggu sebentar…');
- try{const d=await post('/api/services/sync');d.status?say(m,true,d.count+' layanan berhasil diimpor.'):say(m,false,errOf(d))}catch{}};
+ try{const d=await post('/api/services/sync');d.status?say(m,true,d.count+' layanan berhasil diimpor.'+(d.removedRec?' '+d.removedRec+' layanan rekomendasi yang sudah hilang dari Sprint Pedia dihapus dari daftar.':'')):say(m,false,errOf(d))}catch{}};
 
 /* ---------- Deposit ---------- */
 function depRow(x,pending){const row=document.createElement('div');row.className='dcard';

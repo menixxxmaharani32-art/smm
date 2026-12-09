@@ -262,7 +262,19 @@ app.post('/api/services/sync', adminOnly, run(async () => {
   for (let i = 0; i < rows.length; i += 500)
     await rest('services', '', { method: 'POST', prefer: 'resolution=merge-duplicates', body: rows.slice(i, i + 500) });
   cache.rows = null;
-  return { status: true, count: rows.length };
+  // Layanan rekomendasi yang sudah hilang dari Sprint Pedia otomatis dihapus dari daftar rekomendasi
+  let removedRec = 0;
+  try {
+    const have = new Set(rows.map((r) => r.id));
+    const st = await getSettings();
+    const cur = recIds(st);
+    const keepIds = cur.filter((i) => have.has(i));
+    if (keepIds.length !== cur.length) {
+      removedRec = cur.length - keepIds.length;
+      await saveSettings({ recommended: JSON.stringify(keepIds) });
+    }
+  } catch (e) { /* gagal membersihkan rekomendasi tidak menggagalkan impor */ }
+  return { status: true, count: rows.length, removedRec };
 }));
 // Riwayat pesanan semua pembeli (admin): bisa dicari per username dan difilter per status
 app.get('/api/admin/orders', adminOnly, run(async (req) => {
