@@ -195,7 +195,12 @@ async function allServices() {
   return rows;
 }
 // Waktu rata-rata pengerjaan dari Sprint Pedia (field avg_time); kosong jika "-" / tidak ada
-const avgTime = (v) => { const t = String(v == null ? '' : v).trim(); return t && !/^[-–—]+$/.test(t) && t.toLowerCase() !== 'null' ? t.slice(0, 40) : ''; };
+const avgTime = (v) => {
+  let t = String(v == null ? '' : v).replace(/<\s*\/?\s*br\s*\/?>|<\/\s*(p|div|li)\s*>/gi, '\n').replace(/<[^>]*>/g, '')
+    .replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+  t = t.split('\n').map((l) => l.replace(/\s+/g, ' ').trim()).filter(Boolean).join('\n');
+  return t && !/^[-–—\s]+$/.test(t) && t.toLowerCase() !== 'null' ? t.slice(0, 300) : '';
+};
 const sellUnit = (cost, m) => Math.ceil(num(cost) * (1 + m / 100)); // harga jual per 1000
 // Harga untung: persen untuk semua layanan (markup_percent), bisa ditimpa per layanan lewat id (svc_markup = {"id": persen})
 const svcMk = (s) => { try { const o = JSON.parse(s.svc_markup || '{}'); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } };

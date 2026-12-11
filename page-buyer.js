@@ -44,6 +44,7 @@ module.exports = {
 <form class="box hide" id="bf" autocomplete="off"><div class="sheet-grab"></div>
 <div class="top"><div><p class="lbl">Pesan layanan</p><h2 id="bname"></h2></div><button type="button" class="ghost icon-btn" id="bclose" aria-label="Tutup"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
 <p class="muted" id="binfo"></p>
+<div class="avgbox hide" id="bavg"></div>
 <label for="b_link">Link target</label><input id="b_link" inputmode="url" autocapitalize="none" placeholder="https://"><p class="note-warn">Akun target tidak boleh diprivat. Pesanan pada akun privat bisa gagal.</p>
 <label for="b_qty">Jumlah</label><input id="b_qty" inputmode="numeric">
 <div class="total-row"><span class="muted">Total bayar</span><div class="total" id="total">Rp 0</div></div>
@@ -298,11 +299,15 @@ function showPlats(){const cnt={};SV.forEach(x=>{const p=plat(x.category);cnt[p]
 function pickPlat(p){document.querySelectorAll('#plats .chip').forEach(c=>c.setAttribute('aria-pressed',String(c.textContent===p)));
  const cats=[...new Set(SV.filter(x=>plat(x.category)===p).map(x=>x.category))];
  const s=$('#cat');s.textContent='';cats.forEach(c=>{const o=document.createElement('option');o.value=c;o.textContent=c;s.append(o)});s.disabled=false;$('#sq').value='';showSvs()}
+function avgParts(t){const o={count:'',time:'',lines:[]};if(!t)return o;
+ String(t).split('\n').forEach(l=>{l=l.trim();if(!l)return;o.lines.push(l);
+  if(/waktu/i.test(l))o.time=l.replace(/^.*?rata-?\s*rata\s*:?\s*/i,'').trim()||l;
+  else if(/jumlah/i.test(l))o.count=l.replace(/^.*?:\s*/,'').trim()});return o}
 function svcCard(x){const b=document.createElement('div');b.className='svc';b.tabIndex=0;b.setAttribute('role','button');b.setAttribute('aria-pressed','false');
   const mk=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
   const pr=mk('span','sv-price',rp100(x.price));pr.append(mk('small','',' / 100'));
   const mt=mk('div','sv-meta');mt.append(mk('span','sv-min','Min '+Number(x.min).toLocaleString('id-ID')),mk('span','sv-chip','Maks '+Number(x.max).toLocaleString('id-ID')));
-  if(x.avg_time)mt.append(mk('span','sv-avg','⏱ '+x.avg_time));
+  {const w=avgParts(x.avg_time).time;if(w)mt.append(mk('span','sv-avg','⏱ '+w))}
   b.title=x.name;b.append(mk('b','',x.name),pr,mt,mk('span','sv-btn','Pesan Sekarang'));
   const go=()=>{document.querySelectorAll('.svc').forEach(e=>e.setAttribute('aria-pressed','false'));b.setAttribute('aria-pressed','true');choose(x)};
   b.onclick=go;b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}};return b}
@@ -331,7 +336,13 @@ function showSvs(){const c=$('#cat').value,q=($('#sq').value||'').trim().toLower
  if(!svList.length){box.append(el('p','muted sv-empty',q?'Tidak ada layanan yang cocok.':'Belum ada layanan.'));return}
  moreSvs()}
 
-function choose(x){sel=x;$('#bf').classList.remove('hide');$('#bname').textContent=x.name;$('#binfo').textContent='Jumlah '+x.min+' sampai '+x.max+(x.avg_time?' · Rata-rata waktu: '+x.avg_time:'');
+function drawAvg(x){const b=$('#bavg');b.textContent='';const P=avgParts(x.avg_time);
+ if(!P.lines.length){b.classList.add('hide');return}
+ const h=document.createElement('b');h.textContent='Waktu Rata-Rata:';b.append(h);
+ P.lines.forEach(l=>{const d=document.createElement('div');const m=l.match(/^(.*?:)\s*(.+)$/);
+  if(m&&/jumlah/i.test(l)){d.append(m[1]+' ');const n=document.createElement('strong');n.textContent=m[2];d.append(n)}else d.textContent=l;b.append(d)});
+ b.classList.remove('hide')}
+function choose(x){sel=x;$('#bf').classList.remove('hide');$('#bname').textContent=x.name;$('#binfo').textContent='Jumlah '+x.min+' sampai '+x.max;drawAvg(x);
  $('#b_qty').value=x.min||'';$('#bmsg').textContent='';calc();$('#bov').classList.remove('hide');document.body.classList.add('lock')}
 function closeSheet(){$('#bf').classList.add('hide');$('#bov').classList.add('hide');document.body.classList.remove('lock');sel=null;
  document.querySelectorAll('.svc').forEach(e=>e.setAttribute('aria-pressed','false'))}

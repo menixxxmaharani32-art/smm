@@ -593,3 +593,7 @@ a.qris-dl{justify-self:center;width:auto;min-height:40px;padding:7px 22px;font-s
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;animation-delay:0s!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
 }
+
+.avgbox{margin-top:10px;padding:10px 12px;border:1px solid var(--line2);border-radius:12px;font-size:.85rem;line-height:1.5}
+.avgbox>b{display:block;margin-bottom:4px;color:var(--accent)}
+.avgbox strong{font-weight:800}
