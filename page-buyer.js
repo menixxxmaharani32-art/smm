@@ -303,13 +303,14 @@ function avgParts(t){const o={count:'',time:'',lines:[]};if(!t)return o;
  String(t).split('\\n').forEach(l=>{l=l.trim();if(!l)return;o.lines.push(l);
   if(/waktu/i.test(l))o.time=l.replace(/^.*?rata-?\\s*rata\\s*:?\\s*/i,'').trim()||l;
   else if(/jumlah/i.test(l))o.count=l.replace(/^.*?:\\s*/,'').trim()});return o}
+let selEl=null;
 function svcCard(x){const b=document.createElement('div');b.className='svc';b.tabIndex=0;b.setAttribute('role','button');b.setAttribute('aria-pressed','false');
   const mk=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
   const pr=mk('span','sv-price',rp100(x.price));pr.append(mk('small','',' / 100'));
   const mt=mk('div','sv-meta');mt.append(mk('span','sv-min','Min '+Number(x.min).toLocaleString('id-ID')),mk('span','sv-chip','Maks '+Number(x.max).toLocaleString('id-ID')));
   {const w=avgParts(x.avg_time).time;if(w)mt.append(mk('span','sv-avg','⏱ '+w))}
   b.title=x.name;b.append(mk('b','',x.name),pr,mt,mk('span','sv-btn','Pesan Sekarang'));
-  const go=()=>{document.querySelectorAll('.svc').forEach(e=>e.setAttribute('aria-pressed','false'));b.setAttribute('aria-pressed','true');choose(x)};
+  const go=()=>{if(selEl&&selEl!==b)selEl.setAttribute('aria-pressed','false');selEl=b;b.setAttribute('aria-pressed','true');requestAnimationFrame(()=>choose(x))};
   b.onclick=go;b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}};return b}
 let hasRec=false;
 function svview(v){if(!hasRec)v='sv';$('#svseg').classList.toggle('hide',!hasRec);$('#recbox').classList.toggle('hide',v!=='rec');
@@ -345,7 +346,7 @@ function drawAvg(x){const b=$('#bavg');b.textContent='';const P=avgParts(x.avg_t
 function choose(x){sel=x;$('#bf').classList.remove('hide');$('#bname').textContent=x.name;$('#binfo').textContent='Jumlah '+x.min+' sampai '+x.max;drawAvg(x);
  $('#b_qty').value=x.min||'';$('#bmsg').textContent='';calc();$('#bov').classList.remove('hide');document.body.classList.add('lock')}
 function closeSheet(){$('#bf').classList.add('hide');$('#bov').classList.add('hide');document.body.classList.remove('lock');sel=null;
- document.querySelectorAll('.svc').forEach(e=>e.setAttribute('aria-pressed','false'))}
+ if(selEl){selEl.setAttribute('aria-pressed','false');selEl=null}}
 function toast(t){const o=document.querySelector('.toast');if(o)o.remove();const e=el('div','toast',t);e.setAttribute('role','status');document.body.append(e);setTimeout(()=>e.remove(),2600)}
 $('#bclose').onclick=closeSheet;$('#bov').onclick=closeSheet;
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#bf').classList.contains('hide')&&!document.querySelector('.lb'))closeSheet()});

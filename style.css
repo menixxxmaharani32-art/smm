@@ -636,3 +636,12 @@ body{overscroll-behavior-y:none}
 :is(.orow,.rc,.rrow,.dcard):nth-child(6){animation-delay:.3s}
 :is(.orow,.rc,.rrow,.dcard):nth-child(7){animation-delay:.36s}
 :is(.orow,.rc,.rrow,.dcard):nth-child(n+8){animation-delay:.42s}
+
+/* ---------- Buka jendela pesan tanpa patah-patah ---------- */
+/* Tidak mengunci scroll body (memicu layout ulang seluruh daftar); overlay yang menahan sentuhan */
+body.lock{overflow:visible}
+.sheet-ov{touch-action:none}
+#bf{box-shadow:0 -10px 28px -14px rgba(0,0,0,.5);animation-duration:.3s}
+.sheet-ov{animation-duration:.2s!important}
+.svc{-webkit-user-select:none;user-select:none}
+.svc[aria-pressed]{transition:transform .18s var(--ease),border-color .12s,background-color .12s}
