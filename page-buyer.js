@@ -177,7 +177,8 @@ async function loadMe(){try{const r=await fetch('/api/buyer/me');const d=await r
 $('#bout').onclick=async()=>{try{await post('/api/buyer/logout')}catch{}location.reload()};
 
 /* ---------- Tab & Deposit ---------- */
-function tab(t){document.querySelectorAll('#app [data-p]').forEach(e=>e.classList.toggle('hide',e.dataset.p!==t));
+let curTab='';
+function tab(t){const pg=document.querySelector('#app [data-p="'+t+'"]');if(t===curTab&&pg&&!pg.classList.contains('hide'))return;curTab=t;document.querySelectorAll('#app [data-p]').forEach(e=>e.classList.toggle('hide',e.dataset.p!==t));
  document.querySelectorAll('#mtabs .tab').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.t===t)));
  if(t==='dp'){dview('list');loadDeposits();refreshBal()}
  if(t==='rw')loadOrders();if(t==='pf')$('#pf_user_v').value=$('#uname').textContent}
