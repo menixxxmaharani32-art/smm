@@ -302,6 +302,7 @@ function svcCard(x){const b=document.createElement('div');b.className='svc';b.ta
   const mk=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
   const pr=mk('span','sv-price',rp100(x.price));pr.append(mk('small','',' / 100'));
   const mt=mk('div','sv-meta');mt.append(mk('span','sv-min','Min '+Number(x.min).toLocaleString('id-ID')),mk('span','sv-chip','Maks '+Number(x.max).toLocaleString('id-ID')));
+  if(x.avg_time)mt.append(mk('span','sv-avg','⏱ '+x.avg_time));
   b.title=x.name;b.append(mk('b','',x.name),pr,mt,mk('span','sv-btn','Pesan Sekarang'));
   const go=()=>{document.querySelectorAll('.svc').forEach(e=>e.setAttribute('aria-pressed','false'));b.setAttribute('aria-pressed','true');choose(x)};
   b.onclick=go;b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}};return b}
@@ -330,7 +331,7 @@ function showSvs(){const c=$('#cat').value,q=($('#sq').value||'').trim().toLower
  if(!svList.length){box.append(el('p','muted sv-empty',q?'Tidak ada layanan yang cocok.':'Belum ada layanan.'));return}
  moreSvs()}
 
-function choose(x){sel=x;$('#bf').classList.remove('hide');$('#bname').textContent=x.name;$('#binfo').textContent='Jumlah '+x.min+' sampai '+x.max;
+function choose(x){sel=x;$('#bf').classList.remove('hide');$('#bname').textContent=x.name;$('#binfo').textContent='Jumlah '+x.min+' sampai '+x.max+(x.avg_time?' · Rata-rata waktu: '+x.avg_time:'');
  $('#b_qty').value=x.min||'';$('#bmsg').textContent='';calc();$('#bov').classList.remove('hide');document.body.classList.add('lock')}
 function closeSheet(){$('#bf').classList.add('hide');$('#bov').classList.add('hide');document.body.classList.remove('lock');sel=null;
  document.querySelectorAll('.svc').forEach(e=>e.setAttribute('aria-pressed','false'))}

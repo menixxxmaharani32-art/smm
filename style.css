@@ -230,6 +230,7 @@ label.stp~label.stp{margin-top:14px}
 .svc .sv-min,.svc .sv-chip{padding:2px 8px;border-radius:999px;font-size:.68rem;font-weight:700}
 .svc .sv-min{background:var(--ok-soft);color:var(--ok)}
 .svc .sv-chip{background:var(--accent-soft);color:var(--accent)}
+.svc .sv-avg{padding:2px 8px;border-radius:999px;font-size:.68rem;font-weight:700;background:var(--soft,rgba(128,128,128,.14));color:var(--muted,inherit)}
 .svc .sv-btn{margin-top:auto;padding:9px 6px;border-radius:11px;background:var(--accent-soft);color:var(--accent);font-size:.78rem;font-weight:800;text-align:center;transition:background-color .2s,color .2s}
 .svc:hover .sv-btn,.svc[aria-pressed=true] .sv-btn{background:linear-gradient(135deg,var(--btn1),var(--btn2));color:var(--on-btn)}
 .sv-more{grid-column:1/-1;height:1px}

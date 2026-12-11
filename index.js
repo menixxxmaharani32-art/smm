@@ -187,13 +187,15 @@ async function allServices() {
   if (cache.rows && Date.now() - cache.t < 30000) return cache.rows;
   const rows = [];
   for (let off = 0; ; off += 1000) {
-    const part = await rest('services', '?select=id,category,name,price:data->>price,min:data->>min,max:data->>max&order=category.asc,name.asc,id.asc&limit=1000&offset=' + off);
+    const part = await rest('services', '?select=id,category,name,price:data->>price,min:data->>min,max:data->>max,avg_time:data->>avg_time&order=category.asc,name.asc,id.asc&limit=1000&offset=' + off);
     rows.push(...part);
     if (part.length < 1000) break;
   }
   cache = { t: Date.now(), rows };
   return rows;
 }
+// Waktu rata-rata pengerjaan dari Sprint Pedia (field avg_time); kosong jika "-" / tidak ada
+const avgTime = (v) => { const t = String(v == null ? '' : v).trim(); return t && !/^[-–—]+$/.test(t) && t.toLowerCase() !== 'null' ? t.slice(0, 40) : ''; };
 const sellUnit = (cost, m) => Math.ceil(num(cost) * (1 + m / 100)); // harga jual per 1000
 // Harga untung: persen untuk semua layanan (markup_percent), bisa ditimpa per layanan lewat id (svc_markup = {"id": persen})
 const svcMk = (s) => { try { const o = JSON.parse(s.svc_markup || '{}'); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } };
@@ -349,7 +351,7 @@ app.get('/api/catalog', buyerOnly, run(async () => {
   const st = await getSettings();
   const mk = mkFn(st);
   const rows = await allServices();
-  return { status: true, rec: recIds(st), data: rows.map((x) => ({ id: x.id, category: x.category, name: x.name, price: sellUnit(x.price, mk(x.id)), min: num(x.min), max: num(x.max) })) };
+  return { status: true, rec: recIds(st), data: rows.map((x) => ({ id: x.id, category: x.category, name: x.name, price: sellUnit(x.price, mk(x.id)), min: num(x.min), max: num(x.max), avg_time: avgTime(x.avg_time) })) };
 }));
 
 // Captcha "saya bukan robot" (Cloudflare Turnstile) untuk pendaftaran. Aktif jika Site key & Secret key diisi di dasbor admin.
