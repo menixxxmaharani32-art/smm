@@ -796,8 +796,8 @@ app.post('/api/buyer/cancel', buyerOnly, run(async (req) => {
   const [o] = await rest('orders', '?select=id,status,price,provider_order_id&id=eq.' + id + '&user_id=eq.' + enc(req.buyerId));
   if (!o) return { status: false, error: 'Pesanan tidak ditemukan.' };
   const g = stGroup(o.status);
-  if (g !== 'queued' && g !== 'pending') return { status: false, error: 'Pesanan ini sudah diproses dan tidak bisa dibatalkan.' };
-  if (g === 'pending') { // sudah dikirim ke provider: minta provider membatalkan dulu
+  if (g !== 'queued' && g !== 'pending' && g !== 'processing') return { status: false, error: 'Pesanan ini sudah selesai dan tidak bisa dibatalkan.' };
+  if (g === 'pending' || g === 'processing') { // sudah dikirim ke provider: minta provider membatalkan dulu
     if (!o.provider_order_id) return { status: false, error: 'Pesanan belum punya ID provider. Hubungi admin.' };
     let d = null;
     try { d = await provider('cancel', { id: o.provider_order_id }); } catch (e) { d = null; }

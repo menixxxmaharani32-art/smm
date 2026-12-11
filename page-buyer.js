@@ -384,7 +384,7 @@ function setBadge(el,s){const i=stInfo(s);el.textContent=i[0];el.className='st s
 async function checkOrder(id,badge,btn,row){if(btn){btn.disabled=true;btn.textContent='Mengecek…'}
  let fin=false;
  try{const d=await post('/api/buyer/status',{id});
-  if(d.status){fin=setBadge(badge,d.state);if(fin&&row&&['ok','part'].indexOf(stInfo(d.state)[1])>-1)addRefillBtn(row,id);if(btn){if(fin)btn.remove();else{btn.disabled=false;btn.textContent='Cek status'}}}
+  if(d.status){fin=setBadge(badge,d.state);if(fin&&row){const x=row.querySelector('.cx');if(x){if(x.nextSibling&&x.nextSibling.tagName==='P')x.nextSibling.remove();x.remove()}}if(fin&&row&&['ok','part'].indexOf(stInfo(d.state)[1])>-1)addRefillBtn(row,id);if(btn){if(fin)btn.remove();else{btn.disabled=false;btn.textContent='Cek status'}}}
   else if(btn){btn.disabled=false;btn.textContent='Cek status'}}
  catch{if(btn){btn.disabled=false;btn.textContent='Cek status'}}
  return fin}
@@ -419,7 +419,7 @@ async function loadOrders(){const r=await fetch('/api/buyer/orders');if(!r.ok)re
   if(!fin){const c=document.createElement('button');c.type='button';c.className='ghost';c.textContent='Cek status';
    c.onclick=()=>checkOrder(o.id,bg,c,row);row.append(c);todo.push([o.id,bg,c,row])}
   else if(['ok','part'].indexOf(stInfo(o.status)[1])>-1)addRefillBtn(row,o.id)
-  if(stInfo(o.status)[1]==='pending')addCancelBtn(row,o.id);
+  if(['pending','proc'].indexOf(stInfo(o.status)[1])>-1)addCancelBtn(row,o.id);
   box.append(row)});
  for(const t of todo.slice(0,10)){if(mine!==oseq)break;await checkOrder(t[0],t[1],t[2],t[3])}}
 $('#orf').onclick=loadOrders;
