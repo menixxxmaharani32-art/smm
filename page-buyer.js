@@ -300,9 +300,9 @@ function pickPlat(p){document.querySelectorAll('#plats .chip').forEach(c=>c.setA
  const cats=[...new Set(SV.filter(x=>plat(x.category)===p).map(x=>x.category))];
  const s=$('#cat');s.textContent='';cats.forEach(c=>{const o=document.createElement('option');o.value=c;o.textContent=c;s.append(o)});s.disabled=false;$('#sq').value='';showSvs()}
 function avgParts(t){const o={count:'',time:'',lines:[]};if(!t)return o;
- String(t).split('\n').forEach(l=>{l=l.trim();if(!l)return;o.lines.push(l);
-  if(/waktu/i.test(l))o.time=l.replace(/^.*?rata-?\s*rata\s*:?\s*/i,'').trim()||l;
-  else if(/jumlah/i.test(l))o.count=l.replace(/^.*?:\s*/,'').trim()});return o}
+ String(t).split('\\n').forEach(l=>{l=l.trim();if(!l)return;o.lines.push(l);
+  if(/waktu/i.test(l))o.time=l.replace(/^.*?rata-?\\s*rata\\s*:?\\s*/i,'').trim()||l;
+  else if(/jumlah/i.test(l))o.count=l.replace(/^.*?:\\s*/,'').trim()});return o}
 function svcCard(x){const b=document.createElement('div');b.className='svc';b.tabIndex=0;b.setAttribute('role','button');b.setAttribute('aria-pressed','false');
   const mk=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
   const pr=mk('span','sv-price',rp100(x.price));pr.append(mk('small','',' / 100'));
@@ -339,7 +339,7 @@ function showSvs(){const c=$('#cat').value,q=($('#sq').value||'').trim().toLower
 function drawAvg(x){const b=$('#bavg');b.textContent='';const P=avgParts(x.avg_time);
  if(!P.lines.length){b.classList.add('hide');return}
  const h=document.createElement('b');h.textContent='Waktu Rata-Rata:';b.append(h);
- P.lines.forEach(l=>{const d=document.createElement('div');const m=l.match(/^(.*?:)\s*(.+)$/);
+ P.lines.forEach(l=>{const d=document.createElement('div');const m=l.match(/^(.*?:)\\s*(.+)$/);
   if(m&&/jumlah/i.test(l)){d.append(m[1]+' ');const n=document.createElement('strong');n.textContent=m[2];d.append(n)}else d.textContent=l;b.append(d)});
  b.classList.remove('hide')}
 function choose(x){sel=x;$('#bf').classList.remove('hide');$('#bname').textContent=x.name;$('#binfo').textContent='Jumlah '+x.min+' sampai '+x.max;drawAvg(x);
