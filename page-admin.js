@@ -165,6 +165,7 @@ async function loadOrd(){const box=$('#o_list');
    const t=document.createElement('p');t.className='tg muted';t.textContent=o.target||'';
    const v=document.createElement('p');v.className='ov';v.textContent=(o.quantity?'Jumlah '+Number(o.quantity).toLocaleString('id-ID')+' | ':'')+rp(o.price);
    r.append(h,m,t,v);
+   if(o.stuck)r.append(stuckBox(o));
    
    return r})}catch{}}
 document.querySelectorAll('#o_f .chip').forEach(b=>b.onclick=()=>{ofil=b.dataset.s;document.querySelectorAll('#o_f .chip').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));loadOrd()});
@@ -503,5 +504,13 @@ $('#o_run').onclick=async()=>{const b=$('#o_run'),m=$('#o_runmsg');b.disabled=tr
   else say(m,!d.queued&&!d.stuck.length,total+' pesanan terkirim, '+d.queued+' masih menunggu. '+d.reason+(d.stuck.length?' Tersangkut saat dikirim: #'+d.stuck.join(', #')+'. Cek dulu di Sprint Pedia sebelum diproses manual.':''))}
  catch{say(m,false,'Koneksi bermasalah, coba lagi.')}
  loadOrd();b.disabled=false};
+
+function stuckBox(o){const w=document.createElement('div');
+ const p=document.createElement('p');p.className='muted';p.textContent='Tersangkut (#'+o.id+'). Cek di Sprint Pedia, lalu pilih:';
+ const inp=document.createElement('input');inp.placeholder='ID pesanan Sprint Pedia (jika sudah ada)';
+ const send=async(action,ask)=>{if(!confirm(ask))return;try{const d=await post('/api/admin/orders/stuck',{id:o.id,action,providerId:inp.value});if(!d.status)alert(errOf(d));else loadOrd()}catch{alert('Koneksi bermasalah, coba lagi.')}};
+ w.append(p,inp,btn('Sudah ada di Sprint Pedia','ghost',()=>send('sent','Hubungkan pesanan #'+o.id+' dengan ID tersebut?')),
+  btn('Belum ada, antrekan lagi','ghost',()=>send('resend','Yakin pesanan #'+o.id+' TIDAK ada di Sprint Pedia? Jika ternyata ada, pesanan akan terkirim dua kali.')));
+ return w}
 `,
 };

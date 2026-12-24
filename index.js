@@ -304,7 +304,7 @@ app.get('/api/admin/orders', adminOnly, run(async (req) => {
   const ids = [...new Set(rows.map((o) => o.user_id).filter(Boolean))];
   const names = {};
   if (ids.length) (await rest('users', '?select=id,username&id=in.(' + ids.map(enc).join(',') + ')')).forEach((u) => { names[u.id] = u.username; });
-  return { status: true, data: rows.map((o) => ({ id: o.id, username: o.user_id ? (names[o.user_id] || '(akun dihapus)') : 'Admin', service_name: o.service_name, target: o.target, quantity: o.quantity, price: o.price, grp: o.grp, manual: !!o.manual_status, created_at: o.created_at || null })) };
+  return { status: true, data: rows.map((o) => ({ id: o.id, username: o.user_id ? (names[o.user_id] || '(akun dihapus)') : 'Admin', service_name: o.service_name, target: o.target, quantity: o.quantity, price: o.price, grp: o.grp, manual: !!o.manual_status, stuck: o.status === 'sending', created_at: o.created_at || null })) };
 }));
 app.get('/api/admin/users', adminOnly, run(async (req) => {
   const q = String(req.query.q || '').toLowerCase().replace(/[^\p{L}\p{N}_ .-]/gu, '');
@@ -732,6 +732,18 @@ app.post('/api/admin/orders/queue', adminOnly, run(async () => {
   const q = await processQueue(5);
   const stuck = await rest('orders', '?select=id&status=eq.sending&limit=50').catch(() => []);
   return { status: true, processed: q.processed, queued: q.waiting, reason: q.reason || '', stuck: stuck.map((o) => o.id) };
+}));
+
+// Pesanan tersangkut (status "sending"): admin memutuskan setelah mengecek di Sprint Pedia
+app.post('/api/admin/orders/stuck', adminOnly, run(async (req) => {
+  const b = req.body || {};
+  const id = parseInt(b.id, 10);
+  const pid = String(b.providerId || '').trim();
+  if (!id || !['sent', 'resend'].includes(b.action)) return { status: false, error: 'Permintaan tidak valid.' };
+  if (b.action === 'sent' && !/^[A-Za-z0-9_-]{1,40}$/.test(pid)) return { status: false, error: 'Isi ID pesanan dari Sprint Pedia.' };
+  const body = b.action === 'sent' ? { status: 'pending', provider_order_id: pid } : { status: 'queued' };
+  const hit = await rest('orders', '?select=id&id=eq.' + id + '&status=eq.sending', { method: 'PATCH', prefer: 'return=representation', body });
+  return hit && hit.length ? { status: true } : { status: false, error: 'Status pesanan sudah berubah. Muat ulang.' };
 }));
 
 /* ---- Antrean pesanan saat saldo Sprint Pedia kurang ---- */
