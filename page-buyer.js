@@ -154,7 +154,7 @@ function head(){
 function setMode(m){mode=m;
  $('#a_go').textContent=m==='in'?'Masuk':'Daftar';
  $('#a_pass').autocomplete=m==='in'?'current-password':'new-password';
- $('#a_hint').textContent=m==='in'?'':'Username 3-20 karakter (huruf kecil, angka, atau garis bawah). Password minimal 6 karakter.';
+ $('#a_hint').textContent=m==='in'?'':'Username dan password minimal 6 karakter. Boleh pakai spasi, tidak wajib pakai simbol.';
  $('#a_swt').textContent=m==='in'?'Belum punya akun?':'Sudah punya akun?';
  $('#a_swl').textContent=m==='in'?'Daftar':'Masuk';
  $('#a_p2').classList.toggle('hide',m==='in');$('#a_rm').classList.toggle('hide',m==='up');$('#a_pass2').required=(m==='up');$('#a_pass2').value='';
@@ -175,7 +175,7 @@ function setMe(u){me=u;
  if(u){$('#uname').textContent=u.username;setBal(u.balance);if(!loaded)loadCatalog()}}
 function setBal(n){$('#ubal').textContent='Saldo '+rp(n);$('#dbal').textContent=rp(n)}
 async function loadMe(){try{const r=await fetch('/api/buyer/me');const d=await r.json();setMe(d.status?d:null)}catch{setMe(null)}}
-$('#bout').onclick=async()=>{try{await post('/api/buyer/logout')}catch{}location.reload()};
+$('#bout').onclick=async()=>{if(!confirm('Apakah Anda yakin ingin keluar dari akun?'))return;try{await post('/api/buyer/logout')}catch{}location.reload()};
 
 /* ---------- Tab & Deposit ---------- */
 let curTab='';

@@ -285,7 +285,7 @@ app.post('/api/services/sync', adminOnly, run(async () => {
 }));
 // Riwayat pesanan semua pembeli (admin): bisa dicari per username dan difilter per status
 app.get('/api/admin/orders', adminOnly, run(async (req) => {
-  const q = String(req.query.q || '').toLowerCase().replace(/[^a-z0-9_]/g, '');
+  const q = String(req.query.q || '').toLowerCase().replace(/[^\p{L}\p{N}_ .-]/gu, '');
   const want = String(req.query.status || 'all');
   let filter = '';
   if (q) {
@@ -307,7 +307,7 @@ app.get('/api/admin/orders', adminOnly, run(async (req) => {
   return { status: true, data: rows.map((o) => ({ id: o.id, username: o.user_id ? (names[o.user_id] || '(akun dihapus)') : 'Admin', service_name: o.service_name, target: o.target, quantity: o.quantity, price: o.price, grp: o.grp, manual: !!o.manual_status, created_at: o.created_at || null })) };
 }));
 app.get('/api/admin/users', adminOnly, run(async (req) => {
-  const q = String(req.query.q || '').toLowerCase().replace(/[^a-z0-9_]/g, '');
+  const q = String(req.query.q || '').toLowerCase().replace(/[^\p{L}\p{N}_ .-]/gu, '');
   const rows = await rest('users', '?select=username,balance,created_at&order=created_at.desc&limit=100' + (q ? '&username=ilike.*' + q + '*' : ''));
   return { status: true, data: rows };
 }));
@@ -393,7 +393,7 @@ app.post('/api/buyer/register', run(async (req, res) => {
   if (await regBlocked(req)) return { status: false, error: 'Pendaftaran dari jaringan ini sudah mencapai batas (maksimal ' + REG_MAX + ' akun per jam). Coba lagi nanti.' };
   const username = String((req.body || {}).username || '').trim().toLowerCase();
   const password = String((req.body || {}).password || '');
-  if (!/^[a-z0-9_]{3,20}$/.test(username)) return { status: false, error: 'Username 3-20 karakter: huruf kecil, angka, atau garis bawah.' };
+  if (username.length < 6 || username.length > 30) return { status: false, error: 'Username 6 sampai 30 karakter (boleh spasi).' };
   if (password.length < 6 || password.length > 72) return { status: false, error: 'Password minimal 6 karakter.' };
   try {
     await rest('users', '', { method: 'POST', body: { username, password_hash: hashPw(password) } });
