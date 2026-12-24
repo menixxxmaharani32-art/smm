@@ -472,24 +472,61 @@ setMode(location.hash==='#daftar'?'up':'in');
 loadMe();
 /* ---------- Paket ---------- */
 let hasPk=false;
+const PK_HOST={tiktok:['tiktok.com'],instagram:['instagram.com'],youtube:['youtube.com','youtu.be'],facebook:['facebook.com','fb.watch','fb.com'],telegram:['t.me'],twitter:['twitter.com','x.com']};
+const PK_NAMA={tiktok:'TikTok',instagram:'Instagram',youtube:'YouTube',facebook:'Facebook',telegram:'Telegram',twitter:'Twitter/X'};
+const pkPlat=n=>Object.keys(PK_HOST).find(k=>n.toLowerCase().indexOf(k)>-1)||'';
+// jenis link yang dibutuhkan layanan, ditebak dari namanya
+function pkKind(n){const s=n.toLowerCase();const has=a=>a.some(w=>s.indexOf(w)>-1);
+ if(has(['live']))return'bebas';if(has(['follower','subscriber','pengikut','member','profile']))return'profil';
+ if(has(['like','view','comment','komen','share','save','tayang']))return'post';return'bebas'}
+// hasil: teks kesalahan, atau kosong jika link cocok
+function pkCheck(link,plat,kind){if(!link)return'Tempel link dulu.';let u;
+ try{u=new URL(link)}catch{return'Link tidak valid. Salin lengkap, diawali https://'}
+ if(u.protocol!=='https:'&&u.protocol!=='http:')return'Link harus diawali https://';
+ if(!plat)return'';const h=u.hostname.toLowerCase(),p=u.pathname;
+ if(!PK_HOST[plat].some(d=>h===d||h.endsWith('.'+d)))return'Ini bukan link '+PK_NAMA[plat]+'.';
+ let post=null;
+ if(plat==='tiktok'){if(h.indexOf('vt.')===0||h.indexOf('vm.')===0||p.indexOf('/t/')===0)return'';post=p.indexOf('/video/')>-1||p.indexOf('/photo/')>-1}
+ if(plat==='instagram')post=['/p/','/reel/','/reels/','/tv/'].some(x=>p.indexOf(x)>-1);
+ if(plat==='youtube')post=h==='youtu.be'||p.indexOf('/watch')===0||p.indexOf('/shorts/')===0||p.indexOf('/live/')===0;
+ if(post===false&&kind==='post')return'Paket ini butuh link video/postingan, bukan link profil.';
+ if(post===true&&kind==='profil')return'Butuh link profil, bukan link video/postingan.';
+ return''}
 function showPk(list){const box=$('#pkbox');box.textContent='';
  list=list.filter(p=>p.items.length&&p.items.every(i=>!i.missing));hasPk=list.length>0;
- list.forEach(p=>{const f=el('form','box');f.autocomplete='off';f.append(el('h2','',p.name));let total=0;
-  const inputs=p.items.map(i=>{const cost=Math.ceil(i.qty*i.price/1000);total+=cost;
-   f.append(el('b','',i.name),el('p','muted','Jumlah '+i.qty.toLocaleString('id-ID')+' | '+rp(cost)),el('p','muted','⏱ Rata-rata masuk: '+(avgText(i.avg_time)||'belum ada data')));
-   const t=el('input');t.placeholder='Link target';t.autocapitalize='none';f.append(t);return t});
-  const msg=el('div','err'),go=el('button','','Pesan paket ('+rp(total)+')');go.type='submit';go.style.width='100%';f.append(msg,go);
-  f.onsubmit=async e=>{e.preventDefault();const tg=inputs.map(t=>t.value.trim());
-   if(tg.some(t=>!t)){note(msg,'','Isi semua link target.');return}
-   if(!confirm('Pesan paket '+p.name+' seharga '+rp(total)+'? Saldo akan terpotong.'))return;
+ list.forEach(p=>{const f=el('form','box pk');f.autocomplete='off';f.noValidate=true;
+  const head=el('div','pk-head');head.append(el('h2','',p.name),el('span','badge',p.items.length+' layanan'));f.append(head);
+  let total=0;const groups={};
+  p.items.forEach(i=>{const cost=Math.ceil(i.qty*i.price/1000);total+=cost;
+   const row=el('div','pk-item'),top=el('div','pk-top'),meta=el('div','pk-meta');
+   top.append(el('b','pk-qty',i.qty.toLocaleString('id-ID')),el('span','pk-price',rp(cost)));
+   meta.textContent='⏱ '+(avgText(i.avg_time)||'belum ada data');
+   row.append(top,el('div','pk-name',i.name),meta);f.append(row);
+   const plat=pkPlat(i.name),kind=pkKind(i.name),key=plat+'|'+(kind==='profil'?'profil':'post');
+   const g=groups[key]||(groups[key]={plat,kind:'bebas',items:[]});if(kind!=='bebas')g.kind=kind;g.items.push(i)});
+  // satu kolom link; baru jadi dua jika paket mencampur layanan profil dan video
+  const fields=Object.values(groups).map(g=>{const w=el('div','pk-field');
+   const label='Link '+(PK_NAMA[g.plat]?PK_NAMA[g.plat]+' ':'')+(g.kind==='profil'?'profil':g.kind==='post'?'video/postingan':'target');
+   const inp=el('input');inp.type='url';inp.placeholder='Tempel link di sini';inp.autocapitalize='none';inp.setAttribute('aria-label',label);
+   const paste=el('button','ghost','Tempel');paste.type='button';
+   const line=el('div','pk-line');line.append(inp,paste);const hint=el('small','pk-hint');
+   const check=()=>{const v=inp.value.trim(),er=v?pkCheck(v,g.plat,g.kind):'';hint.textContent=v?(er||'✓ Link cocok'):'';hint.className='pk-hint'+(v?(er?' bad':' ok'):'');return er};
+   inp.oninput=check;paste.onclick=async()=>{try{inp.value=(await navigator.clipboard.readText()).trim();check()}catch{inp.focus();hint.textContent='Tahan kolom lalu pilih Tempel.'}};
+   w.append(el('label','',label),line,hint);f.append(w);return{g,inp}});
+  const tot=el('div','total-row');tot.append(el('span','muted','Total bayar'),el('div','total',rp(total)));
+  const msg=el('div','err'),go=el('button','','Pesan paket');go.type='submit';go.style.width='100%';f.append(tot,msg,go);
+  f.onsubmit=async e=>{e.preventDefault();
+   for(const x of fields){const er=pkCheck(x.inp.value.trim(),x.g.plat,x.g.kind);if(er){note(msg,'',er);x.inp.focus();return}}
+   const jobs=fields.flatMap(x=>x.g.items.map(i=>({i,target:x.inp.value.trim()})));
+   if(!confirm('Pesan paket '+p.name+' seharga '+rp(total)+'? Pastikan akun tidak diprivat.'))return;
    go.disabled=true;let done=0;
    try{const me2=await (await fetch('/api/buyer/me')).json();
     if(!me2.status||me2.balance<total){note(msg,'','Saldo tidak cukup untuk paket ini.');go.disabled=false;return}
-    for(const i of p.items){note(msg,'info','Memproses '+(done+1)+' dari '+p.items.length+'…');
-     const d=await post('/api/buyer/order',{service:i.sid,target:tg[done],quantity:i.qty});
-     if(!d.status){note(msg,'',done+' dari '+p.items.length+' berhasil. '+(d.error||'Gagal memesan.'));break}
+    for(const j of jobs){note(msg,'info','Memproses '+(done+1)+' dari '+jobs.length+'…');
+     const d=await post('/api/buyer/order',{service:j.i.sid,target:j.target,quantity:j.i.qty});
+     if(!d.status){note(msg,'',done+' dari '+jobs.length+' berhasil. '+(d.error||'Gagal memesan.'));break}
      done++;setBal(d.balance)}
-    if(done===p.items.length){note(msg,'ok','Semua pesanan paket berhasil dibuat.');inputs.forEach(t=>t.value='')}}
+    if(done===jobs.length){note(msg,'ok','Semua pesanan paket berhasil dibuat.');fields.forEach(x=>{x.inp.value='';x.inp.oninput()})}}
    catch{note(msg,'',done+' pesanan berhasil. Koneksi terputus, cek Riwayat sebelum memesan lagi.')}
    loadOrders();refreshBal();go.disabled=false};
   box.append(f)})}

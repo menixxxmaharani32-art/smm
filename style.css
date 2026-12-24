@@ -645,3 +645,20 @@ body.lock{overflow:visible}
 .sheet-ov{animation-duration:.2s!important}
 .svc{-webkit-user-select:none;user-select:none}
 .svc[aria-pressed]{transition:transform .18s var(--ease),border-color .12s,background-color .12s}
+
+/* ---------- Paket ---------- */
+.pk-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+.pk-head h2{margin:0}
+.pk-item{padding:12px;margin-bottom:8px;border:1px solid var(--line);border-radius:14px;background:var(--surface2)}
+.pk-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.pk-qty{font-size:1.3rem;color:var(--accent)}
+.pk-price{font-weight:700}
+.pk-name{font-size:.88rem;line-height:1.4;margin-top:2px}
+.pk-meta{font-size:.78rem;color:var(--muted);margin-top:6px}
+.pk-field{margin-top:14px}
+.pk-line{display:flex;gap:8px}
+.pk-line input{flex:1;min-width:0;margin:0}
+.pk-line button{width:auto;margin:0;padding:0 16px}
+.pk-hint{display:block;min-height:1.2em;margin-top:6px;color:var(--muted)}
+.pk-hint.ok{color:var(--ok)}
+.pk-hint.bad{color:var(--danger)}
