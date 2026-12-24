@@ -15,6 +15,7 @@ module.exports = function mountPaket(app, d) {
       id: p.id, name: p.name,
       items: p.items.map((i) => {
         const r = by[i.sid];
+        if (r && !i.qty && i.rp) i.qty = Math.floor((i.rp * 1000) / sellUnit(r.price, mk(i.sid)));
         return r ? { sid: i.sid, qty: i.qty, name: r.name, price: sellUnit(r.price, mk(i.sid)), min: num(r.min), max: num(r.max), avg_time: avgTime(r.avg_time) }
           : { sid: i.sid, qty: i.qty, name: 'Layanan sudah tidak tersedia', missing: true };
       }),

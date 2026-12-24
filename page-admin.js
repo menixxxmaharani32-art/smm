@@ -64,7 +64,7 @@ module.exports = {
 <section class="box"><h2 id="pkttl">Buat paket</h2>
 <label for="pk_name">Nama paket</label><input id="pk_name" maxlength="60">
 <label for="pk_sid">ID layanan</label><input id="pk_sid" autocapitalize="none" autocomplete="off">
-<label for="pk_qty">Jumlah</label><input id="pk_qty" inputmode="numeric">
+<label for="pk_qty">Jumlah untuk layanan ini</label><input id="pk_qty" inputmode="numeric" placeholder="Contoh: 200">
 <button type="button" class="ghost" id="pk_add">Tambah layanan ke paket</button>
 <div id="pkitems" style="margin-top:8px"></div>
 <div class="err" id="pkmsg" role="status"></div><button type="button" id="pk_save" style="width:100%">Simpan paket</button>
