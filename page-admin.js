@@ -34,6 +34,7 @@ module.exports = {
 
 <div data-p="ord" class="hide"><section class="box"><h2>Riwayat pesanan pembeli</h2>
 <input id="o_q" placeholder="Cari username pembeli" autocapitalize="none" style="margin-top:12px">
+<button type="button" id="o_run" style="width:100%">Proses pesanan menunggu</button><div class="err" id="o_runmsg" role="status"></div>
 <div class="amts" id="o_f"><button type="button" class="chip" data-s="all" aria-pressed="true">Semua</button><button type="button" class="chip" data-s="queued" aria-pressed="false">Menunggu</button><button type="button" class="chip" data-s="pending" aria-pressed="false">Pending</button><button type="button" class="chip" data-s="processing" aria-pressed="false">Diproses</button><button type="button" class="chip" data-s="success" aria-pressed="false">Sukses</button><button type="button" class="chip" data-s="partial" aria-pressed="false">Sebagian</button><button type="button" class="chip" data-s="error" aria-pressed="false">Error</button></div>
 <div id="o_list" style="margin-top:8px"></div></section></div>
 
@@ -495,5 +496,12 @@ $('#pk_add').onclick=async()=>{const m=$('#pkmsg'),sid=$('#pk_sid').value.trim()
 $('#pk_save').onclick=async()=>{const m=$('#pkmsg');try{const d=await post('/api/admin/packages',{id:pkId,name:$('#pk_name').value,items:PKI.map(x=>({sid:x.sid,qty:x.qty}))});
  if(d.status){pkReset();say(m,true,'Paket tersimpan.');loadPk()}else say(m,false,errOf(d))}catch{say(m,false,'Koneksi bermasalah.')}};
 $('#pk_new').onclick=()=>{pkReset();say($('#pkmsg'),true,'')};
+
+$('#o_run').onclick=async()=>{const b=$('#o_run'),m=$('#o_runmsg');b.disabled=true;say(m,true,'Memproses…');let total=0,d;
+ try{do{d=await post('/api/admin/orders/queue');if(!d.status)break;total+=d.processed}while(d.processed>0&&d.queued>0);
+  if(!d.status)say(m,false,errOf(d));
+  else say(m,!d.queued&&!d.stuck.length,total+' pesanan terkirim, '+d.queued+' masih menunggu. '+d.reason+(d.stuck.length?' Tersangkut saat dikirim: #'+d.stuck.join(', #')+'. Cek dulu di Sprint Pedia sebelum diproses manual.':''))}
+ catch{say(m,false,'Koneksi bermasalah, coba lagi.')}
+ loadOrd();b.disabled=false};
 `,
 };

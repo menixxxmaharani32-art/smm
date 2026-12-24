@@ -728,6 +728,12 @@ app.post('/api/admin/orders/sync', adminOnly, run(async () => {
   return { status: true, ...sy, processed: q.processed, queued: q.waiting };
 }));
 
+app.post('/api/admin/orders/queue', adminOnly, run(async () => {
+  const q = await processQueue(5);
+  const stuck = await rest('orders', '?select=id&status=eq.sending&limit=50').catch(() => []);
+  return { status: true, processed: q.processed, queued: q.waiting, reason: q.reason || '', stuck: stuck.map((o) => o.id) };
+}));
+
 /* ---- Antrean pesanan saat saldo Sprint Pedia kurang ---- */
 const noBalance = (d) => /saldo|balance|insufficient|funds/i.test(JSON.stringify(d || ''));
 async function providerBalance() {
@@ -744,8 +750,9 @@ async function processQueue(limit) {
   queueBusy = true;
   try {
     let rows;
-    try { rows = await rest('orders', '?select=id,user_id,service_id,target,quantity,price&status=eq.queued&order=id.asc&limit=' + limit); }
-    catch (e) { return out; }
+    try { rows = await rest('orders', '?select=id,user_id,service_id,target,quantity,price&status=eq.queued&order=id.asc&limit=100'); }
+    catch (e) { out.reason = 'Database tidak bisa dibaca.'; return out; }
+    const mulai = Date.now();
     if (rows.length) {
       const ids = [...new Set(rows.map((o) => String(o.service_id)))];
       const svs = await rest('services', '?select=id,price:data->>price&id=in.(' + ids.map(enc).join(',') + ')');
@@ -753,14 +760,19 @@ async function processQueue(limit) {
       let bal = await providerBalance();
       const back = (id) => rest('orders', '?id=eq.' + id, { method: 'PATCH', body: { status: 'queued' } }).catch(() => {});
       for (const o of rows) {
+        // berhenti sebelum batas waktu fungsi Vercel, supaya pesanan tidak tersangkut di tengah kirim
+        if (out.processed >= limit || Date.now() - mulai > 2500) break;
         const cost = ((priceOf[String(o.service_id)] || 0) * num(o.quantity)) / 1000;
-        if (bal !== null && bal < cost) break; // saldo Sprint Pedia belum cukup: tetap antre
+        if (bal !== null && bal < cost) { // yang mahal dilewati dulu, tidak menahan pesanan lain
+          out.reason = 'Saldo Sprint Pedia terbaca Rp ' + Math.floor(bal) + ', pesanan #' + o.id + ' butuh Rp ' + Math.ceil(cost) + '.';
+          continue;
+        }
         // klaim dulu (hanya jika masih antre) supaya tidak terkirim dua kali
         const [c] = (await rest('orders', '?select=id&id=eq.' + o.id + '&status=eq.queued', { method: 'PATCH', prefer: 'return=representation', body: { status: 'sending' } })) || [];
         if (!c) continue;
         let d;
-        try { d = await provider('order', { service: String(o.service_id), target: o.target, quantity: String(o.quantity) }, 8000); }
-        catch (e) { await back(o.id); break; }
+        try { d = await provider('order', { service: String(o.service_id), target: o.target, quantity: String(o.quantity) }, 6000); }
+        catch (e) { await back(o.id); out.reason = 'Sprint Pedia tidak bisa dihubungi.'; break; }
         if (d && d.status) {
           const pid = d.data && (d.data.id || d.data.order_id);
           await rest('orders', '?id=eq.' + o.id, { method: 'PATCH', body: { status: 'pending', provider_order_id: pid ? String(pid) : null } });
@@ -771,7 +783,7 @@ async function processQueue(limit) {
           await notify('provider', 'Pesanan perlu dicek', 'Pesanan antre #' + o.id + ' tidak mendapat balasan dari Sprint Pedia. Cek di Sprint Pedia. Jika tidak ada, kembalikan saldo pembeli lewat Top up.', '/admin#ord');
           break;
         }
-        else if (noBalance(d) || (d && (d.down || d.error === 'Key belum diisi.'))) { await back(o.id); break; } // saldo kurang / provider gangguan: tetap antre
+        else if (noBalance(d) || (d && (d.down || d.error === 'Key belum diisi.'))) { await back(o.id); out.reason = 'Balasan Sprint Pedia: ' + JSON.stringify(d.data || d.error || d.message || d).slice(0, 200); if (d.down || d.error === 'Key belum diisi.') break; } // tetap antre
         else {
           console.error('Pesanan antre ditolak:', JSON.stringify(d));
           await rpc('adjust_balance', { p_user: o.user_id, p_delta: num(o.price) }).catch(() => {}); // saldo pembeli dikembalikan
