@@ -33,8 +33,9 @@ module.exports = {
 <button class="tab" type="button" data-t="pf" aria-selected="false">Profil</button></nav>
 
 <div data-p="sv">
-<div class="seg hide" id="svseg"><button type="button" data-v="rec">Rekomendasi</button><button type="button" class="on" data-v="sv">Layanan</button></div>
+<div class="seg hide" id="svseg"><button type="button" data-v="rec">Rekomendasi</button><button type="button" data-v="pk">Paket</button><button type="button" class="on" data-v="sv">Layanan</button></div>
 <section class="box hide" id="recbox"><h2>Rekomendasi <span class="badge">Pilihan admin</span></h2><div id="reclist"></div></section>
+<div class="hide" id="pkbox"></div>
 <section class="box flt"><label class="stp"><span class="step">1</span>Platform</label><div class="chips" id="plats"></div>
 <label class="stp" for="cat"><span class="step">2</span>Kategori</label><select id="cat" disabled></select></section>
 
@@ -260,12 +261,16 @@ async function loadDeposits(){const box=$('#dlist');
    const s=document.createElement('span');s.className='pill '+x.status;const wait=x.status==='pending'&&!x.has_proof;s.textContent=wait?'Menunggu bukti':(DST[x.status]||[x.status])[0];
    let right=s;if(wait){const b=document.createElement('button');b.type='button';b.className='ghost';b.textContent='Lanjutkan';b.onclick=()=>openPay(x);right=document.createElement('div');right.className='dact';right.append(s,b)}
    row.append(ic,l,right);box.append(row)})}catch{}}
-let proofURL='';
+let proofURL='',proofData=null;
+// foto dibaca penuh ke memori dulu (sebagian HP gagal pada pembacaan pertama), lalu dikecilkan
+async function readProof(f){for(let n=0;;n++){try{const bl=new Blob([await f.arrayBuffer()],{type:f.type});let u=await img2url(bl,1000,.7);if(u.length>550000)u=await img2url(bl,800,.6);return u}
+ catch(e){if(n>=2)throw e;await new Promise(r=>setTimeout(r,600))}}}
 function resetProof(){$('#d_proof').value='';if(proofURL){URL.revokeObjectURL(proofURL);proofURL=''}
  $('#d_fn').textContent='Pilih foto bukti transfer';$('#d_fs').textContent='Screenshot atau foto dari galeri';
  $('#d_img').classList.add('hide');$('#d_img').removeAttribute('src');$('#drop').classList.remove('has')}
 $('#d_proof').addEventListener('change',()=>{const f=$('#d_proof').files[0];if(!f){resetProof();return}
  if(proofURL)URL.revokeObjectURL(proofURL);proofURL=URL.createObjectURL(f);
+ proofData=readProof(f);proofData.catch(()=>{});
  $('#d_fn').textContent=f.name;$('#d_fs').textContent='Ketuk untuk mengganti foto';$('#d_img').src=proofURL;$('#d_img').classList.remove('hide');$('#drop').classList.add('has')});
 /* jumlah deposit: pratinjau nominal */
 function updAmt(){const inp=$('#d_amt'),v=inp.value.replace(/\\D/g,'');if(v!==inp.value)inp.value=v;const n=parseInt(v,10)||0;
@@ -284,10 +289,13 @@ $('#df').onsubmit=async e=>{e.preventDefault();const m=$('#dmsg');m.style.color=
 $('#pf').onsubmit=async e=>{e.preventDefault();const m=$('#pmsg');m.style.color='';
  const f=$('#d_proof').files[0];if(!f){m.textContent='Bukti transfer wajib diunggah.';return}
  if(!curDep)return;const go=$('#pgo');go.disabled=true;note(m,'info','Mengirim…');
- try{const d=await post('/api/buyer/deposit/'+curDep.id+'/proof',{proof:await img2url(f,1000,.7)});
+ let proof;
+ try{proof=await proofData}catch{try{proof=await readProof(f)}catch{note(m,'','Foto tidak bisa dibaca. Pilih ulang fotonya.');go.disabled=false;return}}
+ try{const url='/api/buyer/deposit/'+curDep.id+'/proof';let d;
+  try{d=await post(url,{proof})}catch{await new Promise(r=>setTimeout(r,1500));d=await post(url,{proof})}
   if(d.status){curDep=null;dview('list');note($('#dmsg'),'ok','Bukti terkirim. Saldo masuk setelah admin menyetujui.');loadDeposits()}
   else note(m,'',d.error||'Gagal mengirim bukti.')}
- catch{note(m,'','Gagal mengirim. Coba lagi atau gunakan foto yang lebih kecil.')}
+ catch{note(m,'','Gagal mengirim. Periksa koneksi lalu coba lagi.')}
  go.disabled=false};
 $('#dback').onclick=()=>{dview('list');loadDeposits()};
 
@@ -304,19 +312,21 @@ function avgParts(t){const o={count:'',time:'',lines:[]};if(!t)return o;
  String(t).split('\\n').forEach(l=>{l=l.trim();if(!l)return;o.lines.push(l);
   if(/waktu/i.test(l))o.time=l.replace(/^.*?rata-?\\s*rata\\s*:?\\s*/i,'').trim()||l;
   else if(/jumlah/i.test(l))o.count=l.replace(/^.*?:\\s*/,'').trim()});return o}
+function avgText(t){const P=avgParts(t);return P.time||(P.count?'':P.lines.join(' '))}
 let selEl=null;
 function svcCard(x){const b=document.createElement('div');b.className='svc';b.tabIndex=0;b.setAttribute('role','button');b.setAttribute('aria-pressed','false');
   const mk=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
   const pr=mk('span','sv-price',rp100(x.price));pr.append(mk('small','',' / 100'));
   const mt=mk('div','sv-meta');mt.append(mk('span','sv-min','Min '+Number(x.min).toLocaleString('id-ID')),mk('span','sv-chip','Maks '+Number(x.max).toLocaleString('id-ID')));
-  {const w=avgParts(x.avg_time).time;if(w)mt.append(mk('span','sv-avg','⏱ '+w))}
+  {const w=avgText(x.avg_time);if(w)mt.append(mk('span','sv-avg','⏱ '+w))}
   b.title=x.name;b.append(mk('b','',x.name),pr,mt,mk('span','sv-btn','Pesan Sekarang'));
   const go=()=>{if(selEl&&selEl!==b)selEl.setAttribute('aria-pressed','false');selEl=b;b.setAttribute('aria-pressed','true');requestAnimationFrame(()=>choose(x))};
   b.onclick=go;b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}};return b}
 let hasRec=false;
-function svview(v){if(!hasRec)v='sv';$('#svseg').classList.toggle('hide',!hasRec);$('#recbox').classList.toggle('hide',v!=='rec');
- document.querySelectorAll('.flt,.svbox').forEach(e=>e.classList.toggle('hide',v==='rec'));
- document.querySelectorAll('#svseg button').forEach(b=>b.classList.toggle('on',b.dataset.v===v))}
+function svview(v){if((v==='rec'&&!hasRec)||(v==='pk'&&!hasPk))v='sv';$('#svseg').classList.toggle('hide',!hasRec&&!hasPk);
+ $('#recbox').classList.toggle('hide',v!=='rec');$('#pkbox').classList.toggle('hide',v!=='pk');
+ document.querySelectorAll('.flt,.svbox').forEach(e=>e.classList.toggle('hide',v!=='sv'));
+ document.querySelectorAll('#svseg button').forEach(b=>{b.classList.toggle('on',b.dataset.v===v);b.classList.toggle('hide',(b.dataset.v==='rec'&&!hasRec)||(b.dataset.v==='pk'&&!hasPk))})}
 document.querySelectorAll('#svseg button').forEach(b=>b.onclick=()=>{try{if(navigator.vibrate)navigator.vibrate(8)}catch(e){}svview(b.dataset.v)});
 function showRec(ids){const box=$('#reclist');box.textContent='';
  const list=ids.map(i=>SV.find(x=>x.id===i)).filter(Boolean);
@@ -359,7 +369,7 @@ async function loadCatalog(){loaded=true;$('#cmsg').textContent='Memuat layanan�
  try{const r=await fetch('/api/catalog');if(r.status===401){loaded=false;setMe(null);return}
   const d=await r.json();SV=d.data||[];
   if(!d.status||!SV.length){$('#cmsg').textContent='Belum ada layanan.';return}
-  $('#cmsg').textContent='Pilih kategori di atas.';showPlats();showRec(d.rec||[])}
+  $('#cmsg').textContent='Pilih kategori di atas.';showPlats();showPk(d.packages||[]);showRec(d.rec||[])}
  catch{loaded=false;$('#cmsg').textContent='Gagal memuat layanan.'}}
 
 /* ---------- Pesan ---------- */
@@ -459,5 +469,29 @@ fetch('/api/announce').then(r=>r.json()).then(d=>{if(d&&d.status&&d.text){$('#no
 fetch('/api/wa').then(r=>r.json()).then(d=>{if(d&&d.status&&d.wa){$('#help_a').href='https://wa.me/'+d.wa;$('#help').classList.remove('hide')}}).catch(()=>{});
 setMode(location.hash==='#daftar'?'up':'in');
 
-loadMe();`,
+loadMe();
+/* ---------- Paket ---------- */
+let hasPk=false;
+function showPk(list){const box=$('#pkbox');box.textContent='';
+ list=list.filter(p=>p.items.length&&p.items.every(i=>!i.missing));hasPk=list.length>0;
+ list.forEach(p=>{const f=el('form','box');f.autocomplete='off';f.append(el('h2','',p.name));let total=0;
+  const inputs=p.items.map(i=>{const cost=Math.ceil(i.qty*i.price/1000);total+=cost;
+   f.append(el('b','',i.name),el('p','muted','Jumlah '+i.qty.toLocaleString('id-ID')+' | '+rp(cost)),el('p','muted','⏱ Rata-rata masuk: '+(avgText(i.avg_time)||'belum ada data')));
+   const t=el('input');t.placeholder='Link target';t.autocapitalize='none';f.append(t);return t});
+  const msg=el('div','err'),go=el('button','','Pesan paket ('+rp(total)+')');go.type='submit';go.style.width='100%';f.append(msg,go);
+  f.onsubmit=async e=>{e.preventDefault();const tg=inputs.map(t=>t.value.trim());
+   if(tg.some(t=>!t)){note(msg,'','Isi semua link target.');return}
+   if(!confirm('Pesan paket '+p.name+' seharga '+rp(total)+'? Saldo akan terpotong.'))return;
+   go.disabled=true;let done=0;
+   try{const me2=await (await fetch('/api/buyer/me')).json();
+    if(!me2.status||me2.balance<total){note(msg,'','Saldo tidak cukup untuk paket ini.');go.disabled=false;return}
+    for(const i of p.items){note(msg,'info','Memproses '+(done+1)+' dari '+p.items.length+'…');
+     const d=await post('/api/buyer/order',{service:i.sid,target:tg[done],quantity:i.qty});
+     if(!d.status){note(msg,'',done+' dari '+p.items.length+' berhasil. '+(d.error||'Gagal memesan.'));break}
+     done++;setBal(d.balance)}
+    if(done===p.items.length){note(msg,'ok','Semua pesanan paket berhasil dibuat.');inputs.forEach(t=>t.value='')}}
+   catch{note(msg,'',done+' pesanan berhasil. Koneksi terputus, cek Riwayat sebelum memesan lagi.')}
+   loadOrders();refreshBal();go.disabled=false};
+  box.append(f)})}
+`,
 };

@@ -352,11 +352,13 @@ app.post('/api/admin/users/password', adminOnly, run(async (req) => {
 /* ================= API: publik & pembeli ================= */
 // Layanan rekomendasi: daftar id layanan (urut) disimpan di tabel settings, kunci "recommended"
 const recIds = (s) => { try { const a = JSON.parse(s.recommended || '[]'); return Array.isArray(a) ? a.map(String) : []; } catch (e) { return []; } };
+const paket = require('./paket')(app, { rest, getSettings, saveSettings, adminOnly, run, enc, mkFn, sellUnit, num, avgTime });
 app.get('/api/catalog', buyerOnly, run(async () => {
   const st = await getSettings();
   const mk = mkFn(st);
   const rows = await allServices();
-  return { status: true, rec: recIds(st), data: rows.map((x) => ({ id: x.id, category: x.category, name: x.name, price: sellUnit(x.price, mk(x.id)), min: num(x.min), max: num(x.max), avg_time: avgTime(x.avg_time) })) };
+  const packages = await paket.detail(st).catch(() => []);
+  return { status: true, packages, rec: recIds(st), data: rows.map((x) => ({ id: x.id, category: x.category, name: x.name, price: sellUnit(x.price, mk(x.id)), min: num(x.min), max: num(x.max), avg_time: avgTime(x.avg_time) })) };
 }));
 
 // Captcha "saya bukan robot" (Cloudflare Turnstile) untuk pendaftaran. Aktif jika Site key & Secret key diisi di dasbor admin.
@@ -550,13 +552,13 @@ app.get('/api/admin/service-sample', adminOnly, run(async () => ({
 })));
 
 /* ---- Admin: layanan rekomendasi ---- */
-const svcRow = (r, mk) => ({ id: String(r.id), category: r.category, name: r.name, price: sellUnit(r.price, mk(r.id)) });
+const svcRow = (r, mk) => ({ id: String(r.id), category: r.category, name: r.name, price: sellUnit(r.price, mk(r.id)), avg_time: avgTime(r.avg_time) });
 app.get('/api/admin/recommended', adminOnly, run(async () => {
   const s = await getSettings();
   const ids = recIds(s);
   if (!ids.length) return { status: true, data: [] };
   const m = mkFn(s);
-  const rows = await rest('services', '?select=id,category,name,price:data->>price&id=in.(' + ids.map(enc).join(',') + ')');
+  const rows = await rest('services', '?select=id,category,name,price:data->>price,avg_time:data->>avg_time&id=in.(' + ids.map(enc).join(',') + ')');
   const by = Object.fromEntries(rows.map((r) => [String(r.id), r]));
   return { status: true, data: ids.filter((i) => by[i]).map((i) => svcRow(by[i], m)) };
 }));
@@ -574,7 +576,7 @@ app.get('/api/admin/services/lookup', adminOnly, run(async (req, res) => {
   const valid = ids.filter((i) => /^[A-Za-z0-9_-]{1,40}$/.test(i));
   if (!valid.length) { res.status(400); return { status: false, error: 'Masukkan ID layanan yang valid (angka/huruf).' }; }
   let rows = [];
-  try { rows = await rest('services', '?select=id,category,name,price:data->>price&id=in.(' + valid.map(enc).join(',') + ')'); } catch (e) { rows = []; }
+  try { rows = await rest('services', '?select=id,category,name,price:data->>price,avg_time:data->>avg_time&id=in.(' + valid.map(enc).join(',') + ')'); } catch (e) { rows = []; }
   const m = mkFn(await getSettings());
   const data = valid.map((i) => rows.find((r) => String(r.id) === i)).filter(Boolean).map((r) => svcRow(r, m));
   const found = new Set(data.map((x) => x.id));
@@ -584,7 +586,7 @@ app.get('/api/admin/services/search', adminOnly, run(async (req) => {
   const q = String(req.query.q || '').replace(/[^\p{L}\p{N} ]/gu, ' ').trim().replace(/\s+/g, '*');
   if (q.length < 2) return { status: true, data: [] };
   const m = mkFn(await getSettings());
-  const rows = await rest('services', '?select=id,category,name,price:data->>price&or=(name.ilike.*' + enc(q) + '*,category.ilike.*' + enc(q) + '*)&order=name.asc&limit=30');
+  const rows = await rest('services', '?select=id,category,name,price:data->>price,avg_time:data->>avg_time&or=(name.ilike.*' + enc(q) + '*,category.ilike.*' + enc(q) + '*)&order=name.asc&limit=30');
   return { status: true, data: rows.map((r) => svcRow(r, m)) };
 }));
 

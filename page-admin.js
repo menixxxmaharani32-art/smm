@@ -9,6 +9,7 @@ module.exports = {
 <button class="tab" type="button" data-t="dp" id="dtab" aria-selected="false">Deposit</button>
 <button class="tab" type="button" data-t="us" aria-selected="false">Pembeli</button>
 <button class="tab" type="button" data-t="rec" aria-selected="false">Rekomendasi</button>
+<button class="tab" type="button" data-t="pk" aria-selected="false">Paket</button>
 <button class="tab" type="button" data-t="pay" aria-selected="false">Pembayaran</button>
 <button class="tab" type="button" data-t="set" aria-selected="false">Pengaturan</button></nav>
 
@@ -57,6 +58,17 @@ module.exports = {
 <p class="muted" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line)">Atau cari lewat nama:</p>
 <input id="rec_q" placeholder="Cari nama layanan atau kategori" style="margin-top:8px" autocomplete="off">
 <div id="recres" style="margin-top:8px"></div></section></div>
+
+<div data-p="pk" class="hide">
+<section class="box"><h2>Daftar paket</h2><div id="pklist" style="margin-top:8px"></div></section>
+<section class="box"><h2 id="pkttl">Buat paket</h2>
+<label for="pk_name">Nama paket</label><input id="pk_name" maxlength="60">
+<label for="pk_sid">ID layanan</label><input id="pk_sid" autocapitalize="none" autocomplete="off">
+<label for="pk_qty">Jumlah</label><input id="pk_qty" inputmode="numeric">
+<button type="button" class="ghost" id="pk_add">Tambah layanan ke paket</button>
+<div id="pkitems" style="margin-top:8px"></div>
+<div class="err" id="pkmsg" role="status"></div><button type="button" id="pk_save" style="width:100%">Simpan paket</button>
+<button type="button" class="ghost" id="pk_new" style="width:100%">Kosongkan / buat baru</button></section></div>
 
 <div data-p="pay" class="hide">
 <form class="box" id="payf" autocomplete="off"><h2>Pengaturan pembayaran</h2>
@@ -158,7 +170,7 @@ document.querySelectorAll('#o_f .chip').forEach(b=>b.onclick=()=>{ofil=b.dataset
 $('#o_q').addEventListener('input',()=>{clearTimeout(otm);otm=setTimeout(loadOrd,350)});
 function tab(t){document.querySelectorAll('[data-p]').forEach(e=>e.classList.toggle('hide',e.dataset.p!==t));
  document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.t===t)));
- if(t==='ord')loadOrd();if(t==='dp')loadDeposits();if(t==='us')loadUsers();if(t==='rec')loadRec();lazyTab(t)}
+ if(t==='ord')loadOrd();if(t==='dp')loadDeposits();if(t==='us')loadUsers();if(t==='rec')loadRec();if(t==='pk')loadPk();lazyTab(t)}
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>tab(b.dataset.t));
 $('#godp').onclick=()=>tab('dp');
 function item(t,sub,fn){const b=document.createElement('button');b.type='button';b.className='item';
@@ -288,7 +300,7 @@ function drawRec(){const box=$('#reclist');box.textContent='';$('#reccnt').textC
   const no=document.createElement('span');no.className='rno';no.textContent=i+1;
   const tx=document.createElement('div');tx.className='rtx';
   const n=document.createElement('b');n.textContent=x.name;
-  const m=document.createElement('small');m.textContent='ID '+x.id+' | '+x.category+' | '+rp100(x.price)+' / 100';
+  const m=document.createElement('small');m.textContent='ID '+x.id+' | '+x.category+' | '+rp100(x.price)+' / 100 | ⏱ '+(x.avg_time||'belum ada data');
   tx.append(n,m);
   const bar=document.createElement('div');bar.className='rbar';
   bar.append(btn('Naik','ghost',()=>moveRec(i,-1)),btn('Turun','ghost',()=>moveRec(i,1)),btn('Hapus','ghost',()=>{REC.splice(i,1);saveRec()}));
@@ -457,6 +469,31 @@ initPush();pollEvents();setInterval(()=>{if(!document.hidden)pollEvents()},25000
 // Bagian Pengaturan & Pembayaran bisa dilipat; hanya yang pertama terbuka agar tidak panjang
 document.querySelectorAll('[data-p="set"]>.box,[data-p="pay"]>.box').forEach((b,i)=>{const h=b.querySelector(':scope>h2');if(!h)return;b.classList.add('fold');if(i>0)b.classList.add('closed');h.onclick=()=>b.classList.toggle('closed')});
 
-if(['home','ord','dp','us','rec','pay','set'].includes(location.hash.slice(1)))tab(location.hash.slice(1));
+if(['home','ord','dp','us','rec','pk','pay','set'].includes(location.hash.slice(1)))tab(location.hash.slice(1));
+
+/* ---------- Paket ---------- */
+let PKI=[],pkId='';
+function pkRow(title,sub2,buttons){const row=document.createElement('div');row.className='rrow';
+ const tx=document.createElement('div');tx.className='rtx';tx.style.gridColumn='1 / 3';
+ const b=document.createElement('b');b.textContent=title;const s=document.createElement('small');s.textContent=sub2;s.style.whiteSpace='pre-line';tx.append(b,s);
+ const bar=document.createElement('div');bar.className='rbar';bar.append(...buttons);row.append(tx,bar);return row}
+function drawPkItems(){const box=$('#pkitems');box.textContent='';$('#pkttl').textContent=pkId?'Ubah paket':'Buat paket';
+ PKI.forEach((x,i)=>box.append(pkRow(x.name,'ID '+x.sid+' | Jumlah '+x.qty+' | ⏱ '+(x.avg_time||'belum ada data'),[btn('Hapus','ghost',()=>{PKI.splice(i,1);drawPkItems()})])))}
+function pkReset(){PKI=[];pkId='';$('#pk_name').value='';$('#pk_sid').value='';$('#pk_qty').value='';drawPkItems()}
+async function loadPk(){const box=$('#pklist');try{const d=await api('/api/admin/packages');if(!d.status){box.textContent=errOf(d);return}
+ box.textContent=d.data.length?'':'Belum ada paket.';
+ d.data.forEach(p=>box.append(pkRow(p.name,p.items.map(i=>i.name+' x'+i.qty).join(', '),[
+  btn('Ubah','ghost',()=>{pkId=p.id;PKI=p.items.slice();$('#pk_name').value=p.name;say($('#pkmsg'),true,'');drawPkItems()}),
+  btn('Hapus','ghost',async()=>{if(!confirm('Hapus paket '+p.name+'?'))return;await post('/api/admin/packages',{remove:p.id});if(pkId===p.id)pkReset();loadPk()})])))}catch{box.textContent='Gagal memuat paket.'}}
+$('#pk_add').onclick=async()=>{const m=$('#pkmsg'),sid=$('#pk_sid').value.trim(),qty=parseInt($('#pk_qty').value,10)||0;
+ if(!sid||!qty){say(m,false,'Isi ID layanan dan jumlah.');return}
+ if(PKI.length>=10){say(m,false,'Maksimal 10 layanan per paket.');return}
+ try{const d=await api('/api/admin/services/lookup?ids='+encodeURIComponent(sid));
+  if(!d.status||!d.data.length){say(m,false,d.status?'ID tidak ditemukan.':errOf(d));return}
+  const x=d.data[0];PKI.push({sid:x.id,qty,name:x.name,avg_time:x.avg_time});$('#pk_sid').value='';$('#pk_qty').value='';say(m,true,'');drawPkItems()}
+ catch{say(m,false,'Koneksi bermasalah.')}};
+$('#pk_save').onclick=async()=>{const m=$('#pkmsg');try{const d=await post('/api/admin/packages',{id:pkId,name:$('#pk_name').value,items:PKI.map(x=>({sid:x.sid,qty:x.qty}))});
+ if(d.status){pkReset();say(m,true,'Paket tersimpan.');loadPk()}else say(m,false,errOf(d))}catch{say(m,false,'Koneksi bermasalah.')}};
+$('#pk_new').onclick=()=>{pkReset();say($('#pkmsg'),true,'')};
 `,
 };
