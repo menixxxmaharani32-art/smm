@@ -264,10 +264,22 @@ app.get('/api/profile', adminOnly, run(() => provider('profile')));
 app.post('/api/services/sync', adminOnly, run(async () => {
   const d = await provider('services', {}, 20000);
   if (!d.status || !Array.isArray(d.data)) return d;
+  if (!d.data.length) return { status: false, error: 'Sprint Pedia mengirim daftar kosong. Tidak ada yang diubah.' };
   const now = new Date().toISOString();
   const rows = d.data.map((x) => ({ id: String(x.id), category: x.category || '', name: x.name || x.title || '', data: x, updated_at: now }));
   for (let i = 0; i < rows.length; i += 500)
     await rest('services', '', { method: 'POST', prefer: 'resolution=merge-duplicates', body: rows.slice(i, i + 500) });
+  // Layanan yang tidak ikut diperbarui berarti sudah dihapus di Sprint Pedia
+  const lama = 'updated_at=lt.' + enc(now);
+  let removed = 0;
+  let ditahan = false;
+  // pengaman: kalau yang akan hilang lebih banyak dari yang diterima, daftar dari Sprint Pedia mungkin tidak lengkap
+  const banyak = await rest('services', '?select=id&' + lama + '&limit=1&offset=' + rows.length);
+  if (banyak.length) ditahan = true;
+  else {
+    const hapus = await rest('services', '?select=id&' + lama, { method: 'DELETE', prefer: 'return=representation' });
+    removed = (hapus || []).length;
+  }
   cache.rows = null;
   // Layanan rekomendasi yang sudah hilang dari Sprint Pedia otomatis dihapus dari daftar rekomendasi
   let removedRec = 0;
@@ -281,7 +293,7 @@ app.post('/api/services/sync', adminOnly, run(async () => {
       await saveSettings({ recommended: JSON.stringify(keepIds) });
     }
   } catch (e) { /* gagal membersihkan rekomendasi tidak menggagalkan impor */ }
-  return { status: true, count: rows.length, removedRec };
+  return { status: true, count: rows.length, removed, ditahan, removedRec };
 }));
 // Riwayat pesanan semua pembeli (admin): bisa dicari per username dan difilter per status
 app.get('/api/admin/orders', adminOnly, run(async (req) => {
