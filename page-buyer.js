@@ -503,7 +503,11 @@ function showPk(list){const box=$('#pkbox');box.textContent='';
   if(p.name!=='Paket FYP')f.append(el('small','muted',p.name));
   const open=el('button','','Beli');open.type='button';open.style.width='100%';
   const panel=el('div','hide');
-  f.append(el('h2','',title),el('div','total',rp(total)),open,panel);
+  // gaya disamakan dengan kartu layanan biasa (.svc)
+  const name=el('div','',title);name.style.cssText='font-size:.85rem;font-weight:700;line-height:1.32';
+  const price=el('div','',rp(total));price.style.cssText='margin:8px 0 10px;font-size:1.04rem;font-weight:800;line-height:1.1;letter-spacing:-.01em;color:var(--accent)';
+  open.style.cssText='width:100%;margin:0;min-height:0;padding:9px 6px;border-radius:11px;background:var(--accent-soft);color:var(--accent);box-shadow:none;font-size:.78rem;font-weight:800';
+  f.append(name,price,open,panel);
   // satu kolom link; baru jadi dua jika paket mencampur layanan profil dan video
   const fields=Object.values(groups).map(g=>{const w=el('div','pk-field');
    const label='Link '+(PK_NAMA[g.plat]?PK_NAMA[g.plat]+' ':'')+(g.kind==='profil'?'profil':g.kind==='post'?'video/postingan':'target');
