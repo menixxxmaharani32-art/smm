@@ -16,8 +16,8 @@ module.exports = function mountPaket(app, d) {
       items: p.items.map((i) => {
         const r = by[i.sid];
         if (r && !i.qty && i.rp) i.qty = Math.floor((i.rp * 1000) / sellUnit(r.price, mk(i.sid)));
-        return r ? { sid: i.sid, qty: i.qty, name: r.name, price: sellUnit(r.price, mk(i.sid)), min: num(r.min), max: num(r.max), avg_time: avgTime(r.avg_time) }
-          : { sid: i.sid, qty: i.qty, name: 'Layanan sudah tidak tersedia', missing: true };
+        return r ? { sid: i.sid, qty: i.qty, label: i.label || r.name, name: r.name, price: sellUnit(r.price, mk(i.sid)), min: num(r.min), max: num(r.max), avg_time: avgTime(r.avg_time) }
+          : { sid: i.sid, qty: i.qty, label: i.label || '', name: 'Layanan sudah tidak tersedia', missing: true };
       }),
     }));
   }
@@ -29,11 +29,12 @@ module.exports = function mountPaket(app, d) {
     const b = req.body || {};
     const list = parse(await getSettings());
     if (b.remove) { await saveSettings({ packages: JSON.stringify(list.filter((p) => p.id !== String(b.remove))) }); return { status: true }; }
-    const name = String(b.name || '').trim();
-    if (!name || name.length > 60) return bad('Nama paket wajib diisi (maksimal 60 karakter).');
+    const name = String(b.name || '').trim() || 'Paket FYP';
+    if (!name || name.length > 60) return bad('Nama paket maksimal 60 karakter.');
     if (!Array.isArray(b.items) || !b.items.length || b.items.length > 10) return bad('Isi paket 1 sampai 10 layanan.');
-    const items = b.items.map((i) => ({ sid: String((i && i.sid) || '').trim(), qty: parseInt(i && i.qty, 10) || 0 }));
+    const items = b.items.map((i) => ({ sid: String((i && i.sid) || '').trim(), qty: parseInt(i && i.qty, 10) || 0, label: String((i && i.label) || '').trim() }));
     for (const i of items) {
+      if (!i.label || i.label.length > 40) return bad('Nama layanan wajib diisi (maksimal 40 karakter).');
       if (!/^[A-Za-z0-9_-]{1,40}$/.test(i.sid)) return bad('ID layanan tidak valid.');
       const [r] = await rest('services', '?select=id,min:data->>min,max:data->>max&id=eq.' + enc(i.sid));
       if (!r) return bad('ID ' + i.sid + ' tidak ditemukan.');

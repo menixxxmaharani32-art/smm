@@ -9,7 +9,7 @@ module.exports = {
 <button class="tab" type="button" data-t="dp" id="dtab" aria-selected="false">Deposit</button>
 <button class="tab" type="button" data-t="us" aria-selected="false">Pembeli</button>
 <button class="tab" type="button" data-t="rec" aria-selected="false">Rekomendasi</button>
-<button class="tab" type="button" data-t="pk" aria-selected="false">Paket</button>
+<button class="tab" type="button" data-t="pk" aria-selected="false">Paket FYP</button>
 <button class="tab" type="button" data-t="pay" aria-selected="false">Pembayaran</button>
 <button class="tab" type="button" data-t="set" aria-selected="false">Pengaturan</button></nav>
 
@@ -61,10 +61,11 @@ module.exports = {
 <div id="recres" style="margin-top:8px"></div></section></div>
 
 <div data-p="pk" class="hide">
-<section class="box"><h2>Daftar paket</h2><div id="pklist" style="margin-top:8px"></div></section>
+<section class="box"><h2>Daftar Paket FYP</h2><div id="pklist" style="margin-top:8px"></div></section>
 <section class="box"><h2 id="pkttl">Buat paket</h2>
-<label for="pk_name">Nama paket</label><input id="pk_name" maxlength="60">
+<label for="pk_name">Nama paket (boleh kosong)</label><input id="pk_name" maxlength="60">
 <label for="pk_sid">ID layanan</label><input id="pk_sid" autocapitalize="none" autocomplete="off">
+<label for="pk_label">Nama layanan yang dilihat pembeli</label><input id="pk_label" maxlength="40" placeholder="Contoh: Like TikTok">
 <label for="pk_qty">Jumlah untuk layanan ini</label><input id="pk_qty" inputmode="numeric" placeholder="Contoh: 200">
 <button type="button" class="ghost" id="pk_add">Tambah layanan ke paket</button>
 <div id="pkitems" style="margin-top:8px"></div>
@@ -480,21 +481,21 @@ function pkRow(title,sub2,buttons){const row=document.createElement('div');row.c
  const b=document.createElement('b');b.textContent=title;const s=document.createElement('small');s.textContent=sub2;s.style.whiteSpace='pre-line';tx.append(b,s);
  const bar=document.createElement('div');bar.className='rbar';bar.append(...buttons);row.append(tx,bar);return row}
 function drawPkItems(){const box=$('#pkitems');box.textContent='';$('#pkttl').textContent=pkId?'Ubah paket':'Buat paket';
- PKI.forEach((x,i)=>box.append(pkRow(x.name,'ID '+x.sid+' | Jumlah '+x.qty+' | ⏱ '+(x.avg_time||'belum ada data'),[btn('Hapus','ghost',()=>{PKI.splice(i,1);drawPkItems()})])))}
-function pkReset(){PKI=[];pkId='';$('#pk_name').value='';$('#pk_sid').value='';$('#pk_qty').value='';drawPkItems()}
+ PKI.forEach((x,i)=>box.append(pkRow(x.qty+' '+(x.label||x.name),'ID '+x.sid+' | '+x.name+' | ⏱ '+(x.avg_time||'belum ada data'),[btn('Hapus','ghost',()=>{PKI.splice(i,1);drawPkItems()})])))}
+function pkReset(){PKI=[];pkId='';$('#pk_name').value='';$('#pk_sid').value='';$('#pk_label').value='';$('#pk_qty').value='';drawPkItems()}
 async function loadPk(){const box=$('#pklist');try{const d=await api('/api/admin/packages');if(!d.status){box.textContent=errOf(d);return}
  box.textContent=d.data.length?'':'Belum ada paket.';
- d.data.forEach(p=>box.append(pkRow(p.name,p.items.map(i=>i.name+' x'+i.qty).join(', '),[
+ d.data.forEach(p=>box.append(pkRow(p.name,p.items.map(i=>i.qty+' '+(i.label||i.name)).join(' + '),[
   btn('Ubah','ghost',()=>{pkId=p.id;PKI=p.items.slice();$('#pk_name').value=p.name;say($('#pkmsg'),true,'');drawPkItems()}),
   btn('Hapus','ghost',async()=>{if(!confirm('Hapus paket '+p.name+'?'))return;await post('/api/admin/packages',{remove:p.id});if(pkId===p.id)pkReset();loadPk()})])))}catch{box.textContent='Gagal memuat paket.'}}
-$('#pk_add').onclick=async()=>{const m=$('#pkmsg'),sid=$('#pk_sid').value.trim(),qty=parseInt($('#pk_qty').value,10)||0;
- if(!sid||!qty){say(m,false,'Isi ID layanan dan jumlah.');return}
+$('#pk_add').onclick=async()=>{const m=$('#pkmsg'),sid=$('#pk_sid').value.trim(),qty=parseInt($('#pk_qty').value,10)||0,label=$('#pk_label').value.trim();
+ if(!sid||!qty||!label){say(m,false,'Isi ID layanan, nama layanan, dan jumlah.');return}
  if(PKI.length>=10){say(m,false,'Maksimal 10 layanan per paket.');return}
  try{const d=await api('/api/admin/services/lookup?ids='+encodeURIComponent(sid));
   if(!d.status||!d.data.length){say(m,false,d.status?'ID tidak ditemukan.':errOf(d));return}
-  const x=d.data[0];PKI.push({sid:x.id,qty,name:x.name,avg_time:x.avg_time});$('#pk_sid').value='';$('#pk_qty').value='';say(m,true,'');drawPkItems()}
+  const x=d.data[0];PKI.push({sid:x.id,qty,label,name:x.name,avg_time:x.avg_time});$('#pk_sid').value='';$('#pk_label').value='';$('#pk_qty').value='';say(m,true,'');drawPkItems()}
  catch{say(m,false,'Koneksi bermasalah.')}};
-$('#pk_save').onclick=async()=>{const m=$('#pkmsg');try{const d=await post('/api/admin/packages',{id:pkId,name:$('#pk_name').value,items:PKI.map(x=>({sid:x.sid,qty:x.qty}))});
+$('#pk_save').onclick=async()=>{const m=$('#pkmsg');try{const d=await post('/api/admin/packages',{id:pkId,name:$('#pk_name').value,items:PKI.map(x=>({sid:x.sid,qty:x.qty,label:x.label||x.name.slice(0,40)}))});
  if(d.status){pkReset();say(m,true,'Paket tersimpan.');loadPk()}else say(m,false,errOf(d))}catch{say(m,false,'Koneksi bermasalah.')}};
 $('#pk_new').onclick=()=>{pkReset();say($('#pkmsg'),true,'')};
 

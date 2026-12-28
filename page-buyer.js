@@ -33,7 +33,7 @@ module.exports = {
 <button class="tab" type="button" data-t="pf" aria-selected="false">Profil</button></nav>
 
 <div data-p="sv">
-<div class="seg hide" id="svseg"><button type="button" data-v="rec">Rekomendasi</button><button type="button" data-v="pk">Paket</button><button type="button" class="on" data-v="sv">Layanan</button></div>
+<div class="seg hide" id="svseg"><button type="button" data-v="rec">Rekomendasi</button><button type="button" data-v="pk">Paket FYP</button><button type="button" class="on" data-v="sv">Layanan</button></div>
 <section class="box hide" id="recbox"><h2>Rekomendasi <span class="badge">Pilihan admin</span></h2><div id="reclist"></div></section>
 <div class="hide" id="pkbox"></div>
 <section class="box flt"><label class="stp"><span class="step">1</span>Platform</label><div class="chips" id="plats"></div>
@@ -495,15 +495,15 @@ function pkCheck(link,plat,kind){if(!link)return'Tempel link dulu.';let u;
 function showPk(list){const box=$('#pkbox');box.textContent='';
  list=list.filter(p=>p.items.length&&p.items.every(i=>!i.missing));hasPk=list.length>0;
  list.forEach(p=>{const f=el('form','box pk');f.autocomplete='off';f.noValidate=true;
-  const head=el('div','pk-head');head.append(el('h2','',p.name),el('span','badge',p.items.length+' layanan'));f.append(head);
+  const title=p.items.map(i=>i.qty.toLocaleString('id-ID')+' '+(i.label||i.name)).join(' + ');
   let total=0;const groups={};
-  p.items.forEach(i=>{const cost=Math.ceil(i.qty*i.price/1000);total+=cost;
-   const row=el('div','pk-item'),top=el('div','pk-top'),meta=el('div','pk-meta');
-   top.append(el('b','pk-qty',i.qty.toLocaleString('id-ID')),el('span','pk-price',rp(cost)));
-   meta.textContent='⏱ '+(avgText(i.avg_time)||'belum ada data');
-   row.append(top,el('div','pk-name',i.name),meta);f.append(row);
-   const plat=pkPlat(i.name),kind=pkKind(i.name),key=plat+'|'+(kind==='profil'?'profil':'post');
+  p.items.forEach(i=>{total+=Math.ceil(i.qty*i.price/1000);
+   const text=i.name+' '+(i.label||''),plat=pkPlat(text),kind=pkKind(text),key=plat+'|'+(kind==='profil'?'profil':'post');
    const g=groups[key]||(groups[key]={plat,kind:'bebas',items:[]});if(kind!=='bebas')g.kind=kind;g.items.push(i)});
+  if(p.name!=='Paket FYP')f.append(el('small','muted',p.name));
+  const open=el('button','','Beli');open.type='button';open.style.width='100%';
+  const panel=el('div','hide');
+  f.append(el('h2','',title),el('div','total',rp(total)),open,panel);
   // satu kolom link; baru jadi dua jika paket mencampur layanan profil dan video
   const fields=Object.values(groups).map(g=>{const w=el('div','pk-field');
    const label='Link '+(PK_NAMA[g.plat]?PK_NAMA[g.plat]+' ':'')+(g.kind==='profil'?'profil':g.kind==='post'?'video/postingan':'target');
@@ -511,14 +511,16 @@ function showPk(list){const box=$('#pkbox');box.textContent='';
    const paste=el('button','ghost','Tempel');paste.type='button';
    const line=el('div','pk-line');line.append(inp,paste);const hint=el('small','pk-hint');
    const check=()=>{const v=inp.value.trim(),er=v?pkCheck(v,g.plat,g.kind):'';hint.textContent=v?(er||'✓ Link cocok'):'';hint.className='pk-hint'+(v?(er?' bad':' ok'):'');return er};
-   inp.oninput=check;paste.onclick=async()=>{try{inp.value=(await navigator.clipboard.readText()).trim();check()}catch{inp.focus();hint.textContent='Tahan kolom lalu pilih Tempel.'}};
-   w.append(el('label','',label),line,hint);f.append(w);return{g,inp}});
-  const tot=el('div','total-row');tot.append(el('span','muted','Total bayar'),el('div','total',rp(total)));
-  const msg=el('div','err'),go=el('button','','Pesan paket');go.type='submit';go.style.width='100%';f.append(tot,msg,go);
+   inp.oninput=()=>{check();ready()};paste.onclick=async()=>{try{inp.value=(await navigator.clipboard.readText()).trim();check();ready()}catch{inp.focus();hint.textContent='Tahan kolom lalu pilih Tempel.'}};
+   w.append(el('label','',label),line,hint);panel.append(w);return{g,inp}});
+  const msg=el('div','err'),go=el('button','','Beli sekarang');go.type='submit';go.style.width='100%';go.disabled=true;panel.append(msg,go);
+  // tombol aktif hanya jika semua link sudah benar
+  function ready(){go.disabled=fields.some(x=>pkCheck(x.inp.value.trim(),x.g.plat,x.g.kind)!=='')}
+  open.onclick=()=>{open.classList.add('hide');panel.classList.remove('hide');fields[0].inp.focus()};
   f.onsubmit=async e=>{e.preventDefault();
    for(const x of fields){const er=pkCheck(x.inp.value.trim(),x.g.plat,x.g.kind);if(er){note(msg,'',er);x.inp.focus();return}}
    const jobs=fields.flatMap(x=>x.g.items.map(i=>({i,target:x.inp.value.trim()})));
-   if(!confirm('Pesan paket '+p.name+' seharga '+rp(total)+'? Pastikan akun tidak diprivat.'))return;
+   if(!confirm('Beli '+title+' seharga '+rp(total)+'? Pastikan akun tidak diprivat.'))return;
    go.disabled=true;let done=0;
    try{const me2=await (await fetch('/api/buyer/me')).json();
     if(!me2.status||me2.balance<total){note(msg,'','Saldo tidak cukup untuk paket ini.');go.disabled=false;return}
@@ -528,7 +530,7 @@ function showPk(list){const box=$('#pkbox');box.textContent='';
      done++;setBal(d.balance)}
     if(done===jobs.length){note(msg,'ok','Semua pesanan paket berhasil dibuat.');fields.forEach(x=>{x.inp.value='';x.inp.oninput()})}}
    catch{note(msg,'',done+' pesanan berhasil. Koneksi terputus, cek Riwayat sebelum memesan lagi.')}
-   loadOrders();refreshBal();go.disabled=false};
+   loadOrders();refreshBal();ready()};
   box.append(f)})}
 `,
 };
