@@ -155,6 +155,16 @@ window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 let ofil='all',otm=null;
 const OG={success:['Sukses','approved'],queued:['Menunggu',''],pending:['Pending',''],processing:['Diproses',''],partial:['Sebagian',''],error:['Error','rejected']};
 
+function ordTools(o){const w=document.createElement('div');
+ const act=async(url,body,ask)=>{if(!confirm(ask))return;try{const d=await post(url,body);if(!d.status)alert(errOf(d));loadOrd()}catch{alert('Tidak bisa terhubung ke server.')}};
+ const sel=document.createElement('select');[['pending','Pending'],['processing','Diproses'],['success','Sukses'],['partial','Sebagian'],['error','Error']].forEach(x=>sel.add(new Option(x[1],x[0])));
+ if(o.grp!=='queued')sel.value=o.grp;
+ const b=document.createElement('button');b.type='button';b.className='ghost';b.textContent='Ubah status';
+ b.onclick=()=>act('/api/admin/orders/status',{id:o.id,status:sel.value},sel.value==='error'?'Ubah ke Error? Saldo '+rp(o.price)+' dikembalikan ke pembeli. Pesanan di Sprint Pedia tidak ikut batal.':o.grp==='error'?'Ubah status? Saldo '+rp(o.price)+' akan DITARIK lagi dari pembeli.':'Ubah status pesanan ini?');
+ w.append(sel,b);
+ if(o.grp==='queued'){const h=document.createElement('button');h.type='button';h.className='ghost';h.textContent='Hapus pesanan';
+  h.onclick=()=>act('/api/admin/orders/delete',{id:o.id},'Hapus pesanan ini? Saldo '+rp(o.price)+' dikembalikan.');w.append(h)}
+ return w}
 async function loadOrd(){const box=$('#o_list');
  try{const d=await api('/api/admin/orders?status='+ofil+'&q='+encodeURIComponent($('#o_q').value.trim()));box.textContent='';
   if(!d.status){box.textContent=errOf(d);return}
@@ -166,7 +176,7 @@ async function loadOrd(){const box=$('#o_list');
    const t=document.createElement('p');t.className='tg muted';t.textContent=o.target||'';
    const v=document.createElement('p');v.className='ov';v.textContent=(o.quantity?'Jumlah '+Number(o.quantity).toLocaleString('id-ID')+' | ':'')+rp(o.price);
    r.append(h,m,t,v);
-   if(o.stuck)r.append(stuckBox(o));
+   if(o.stuck)r.append(stuckBox(o));else r.append(ordTools(o));
    
    return r})}catch{}}
 document.querySelectorAll('#o_f .chip').forEach(b=>b.onclick=()=>{ofil=b.dataset.s;document.querySelectorAll('#o_f .chip').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));loadOrd()});

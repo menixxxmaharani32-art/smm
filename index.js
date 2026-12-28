@@ -758,6 +758,40 @@ app.post('/api/admin/orders/stuck', adminOnly, run(async (req) => {
   return hit && hit.length ? { status: true } : { status: false, error: 'Status pesanan sudah berubah. Muat ulang.' };
 }));
 
+// Admin: ubah status pesanan. Masuk ke Error = saldo dikembalikan, keluar dari Error = saldo ditarik lagi.
+app.post('/api/admin/orders/status', adminOnly, run(async (req) => {
+  const b = req.body || {};
+  const id = parseInt(b.id, 10);
+  const next = String(b.status || '');
+  if (!id || !['pending', 'processing', 'success', 'partial', 'error'].includes(next)) return { status: false, error: 'Permintaan tidak valid.' };
+  const [o] = await rest('orders', '?select=id,user_id,price,status&id=eq.' + id);
+  if (!o) return { status: false, error: 'Pesanan tidak ditemukan.' };
+  if (o.status === 'sending') return { status: false, error: 'Pesanan sedang dikirim. Coba lagi sebentar.' };
+  const was = stGroup(o.status), price = num(o.price);
+  if (was === next) return { status: false, error: 'Status sudah sama.' };
+  const charge = was === 'error' && o.user_id;
+  if (charge && (await rpc('adjust_balance', { p_user: o.user_id, p_delta: -price })) === null) return { status: false, error: 'Saldo pembeli tidak cukup untuk ditarik lagi.' };
+  let hit;
+  try { hit = await rest('orders', '?select=id&id=eq.' + id + '&status=eq.' + enc(o.status), { method: 'PATCH', prefer: 'return=representation', body: { status: next, manual_status: true } }); }
+  catch (e) { if (charge) await rpc('adjust_balance', { p_user: o.user_id, p_delta: price }); throw e; }
+  if (!hit || !hit.length) {
+    if (charge) await rpc('adjust_balance', { p_user: o.user_id, p_delta: price });
+    return { status: false, error: 'Status pesanan sudah berubah. Muat ulang.' };
+  }
+  if (next === 'error' && o.user_id) await rpc('adjust_balance', { p_user: o.user_id, p_delta: price });
+  return { status: true };
+}));
+
+// Admin: hapus pesanan yang masih Menunggu (belum dikirim), saldo dikembalikan
+app.post('/api/admin/orders/delete', adminOnly, run(async (req) => {
+  const id = parseInt((req.body || {}).id, 10);
+  if (!id) return { status: false, error: 'Pesanan tidak valid.' };
+  const hit = await rest('orders', '?select=id,user_id,price&id=eq.' + id + '&status=eq.queued', { method: 'DELETE', prefer: 'return=representation' });
+  if (!hit || !hit.length) return { status: false, error: 'Hanya pesanan Menunggu yang bisa dihapus. Muat ulang.' };
+  if (hit[0].user_id) await rpc('adjust_balance', { p_user: hit[0].user_id, p_delta: num(hit[0].price) });
+  return { status: true };
+}));
+
 /* ---- Antrean pesanan saat saldo Sprint Pedia kurang ---- */
 const noBalance = (d) => /saldo|balance|insufficient|funds/i.test(JSON.stringify(d || ''));
 async function providerBalance() {
