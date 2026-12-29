@@ -365,7 +365,12 @@ app.post('/api/admin/users/password', adminOnly, run(async (req) => {
 // Layanan rekomendasi: daftar id layanan (urut) disimpan di tabel settings, kunci "recommended"
 const recIds = (s) => { try { const a = JSON.parse(s.recommended || '[]'); return Array.isArray(a) ? a.map(String) : []; } catch (e) { return []; } };
 const paket = require('./paket')(app, { rest, getSettings, saveSettings, adminOnly, run, enc, mkFn, sellUnit, num, avgTime });
-app.get('/api/catalog', buyerOnly, run(async () => {
+// Katalog boleh dilihat tanpa login (mode maintenance tetap berlaku)
+const guestOk = async (req, res, next) => {
+  try { const m = await maintState(); if (m.on) return res.status(503).json({ status: false, maintenance: true, error: m.msg }); } catch (e) { /* abaikan */ }
+  next();
+};
+app.get('/api/catalog', guestOk, run(async () => {
   const st = await getSettings();
   const mk = mkFn(st);
   const rows = await allServices();

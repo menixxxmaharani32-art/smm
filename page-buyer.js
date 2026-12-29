@@ -149,8 +149,8 @@ function capReset(){capTok='';if(window.turnstile&&capId!==null){try{turnstile.r
 fetch('/api/captcha').then(r=>r.json()).then(d=>{if(d&&d.site){capSite=d.site;if(mode==='up')capShow()}}).catch(()=>{});
 /* ---------- Masuk / Daftar ---------- */
 function head(){
- $('#ttl').textContent=me?'Pilih layanan':(mode==='in'?'Masuk':'Daftar');
- $('#sub').textContent=me?'Pilih platform, kategori, lalu layanan yang Anda butuhkan.':(mode==='in'?'Masuk untuk melihat layanan dan memesan.':'Buat akun baru untuk mulai memesan.')}
+ $('#ttl').textContent=$('#auth').classList.contains('hide')?'Pilih layanan':(mode==='in'?'Masuk':'Daftar');
+ $('#sub').textContent=$('#auth').classList.contains('hide')?'Pilih platform, kategori, lalu layanan yang Anda butuhkan.':(mode==='in'?'Masuk untuk melihat layanan dan memesan.':'Buat akun baru untuk mulai memesan.')}
 function setMode(m){mode=m;
  $('#a_go').textContent=m==='in'?'Masuk':'Daftar';
  $('#a_pass').autocomplete=m==='in'?'current-password':'new-password';
@@ -169,17 +169,24 @@ $('#af').onsubmit=async e=>{e.preventDefault();if(mode==='up'&&$('#a_pass').valu
  catch{$('#a_msg').textContent='Tidak bisa terhubung ke server.'}
  go.disabled=false};
 
-function setMe(u){me=u;
- $('#auth').classList.toggle('hide',!!u);$('#app').classList.toggle('hide',!u);head();
- const mn=document.querySelector('main');mn.classList.toggle('auth',!u);mn.classList.toggle('in-app',!!u);
- if(u){$('#uname').textContent=u.username;setBal(u.balance);if(!loaded)loadCatalog()}}
+const guestBar=el('button','','Masuk / Daftar');guestBar.type='button';guestBar.className='hide';guestBar.style.cssText='width:100%;margin-bottom:12px';
+$('#app').prepend(guestBar);
+function view(login){
+ $('#auth').classList.toggle('hide',!login);$('#app').classList.toggle('hide',login);
+ $('#who').classList.toggle('hide',!me);guestBar.classList.toggle('hide',!!me);
+ const mn=document.querySelector('main');mn.classList.toggle('auth',login);mn.classList.toggle('in-app',!login);head()}
+function askLogin(){closeSheet();setMode('in');view(true);window.scrollTo(0,0)}
+guestBar.onclick=askLogin;
+function setMe(u){me=u;view(false);
+ if(u){$('#uname').textContent=u.username;setBal(u.balance)}
+ if(!loaded)loadCatalog()}
 function setBal(n){$('#ubal').textContent='Saldo '+rp(n);$('#dbal').textContent=rp(n)}
 async function loadMe(){try{const r=await fetch('/api/buyer/me');const d=await r.json();setMe(d.status?d:null)}catch{setMe(null)}}
 $('#bout').onclick=async()=>{if(!confirm('Apakah Anda yakin ingin keluar dari akun?'))return;try{await post('/api/buyer/logout')}catch{}location.reload()};
 
 /* ---------- Tab & Deposit ---------- */
 let curTab='';
-function tab(t){const pg=document.querySelector('#app [data-p="'+t+'"]');if(t===curTab&&pg&&!pg.classList.contains('hide'))return;curTab=t;document.querySelectorAll('#app [data-p]').forEach(e=>e.classList.toggle('hide',e.dataset.p!==t));
+function tab(t){if(!me&&['dp','rw','pf'].indexOf(t)>-1){askLogin();return}const pg=document.querySelector('#app [data-p="'+t+'"]');if(t===curTab&&pg&&!pg.classList.contains('hide'))return;curTab=t;document.querySelectorAll('#app [data-p]').forEach(e=>e.classList.toggle('hide',e.dataset.p!==t));
  document.querySelectorAll('#mtabs .tab').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.t===t)));
  if(t==='dp'){dview('list');loadDeposits();refreshBal()}
  if(t==='rw')loadOrders();if(t==='pf')$('#pf_user_v').value=$('#uname').textContent}
@@ -468,8 +475,11 @@ $('#rcopy').onclick=async()=>{const ids=[...document.querySelectorAll('.rc-cb:ch
 fetch('/api/announce').then(r=>r.json()).then(d=>{if(d&&d.status&&d.text){$('#notice_t').textContent=d.text;$('#notice').classList.remove('hide')}}).catch(()=>{});
 fetch('/api/wa').then(r=>r.json()).then(d=>{if(d&&d.status&&d.wa){$('#help_a').href='https://wa.me/'+d.wa;$('#help').classList.remove('hide')}}).catch(()=>{});
 setMode(location.hash==='#daftar'?'up':'in');
+// tamu yang menekan tombol pesan diarahkan ke login
+const orderBtn=$('#bf').querySelector('button:not([type=button])');
+if(orderBtn)orderBtn.addEventListener('click',e=>{if(!me){e.preventDefault();askLogin()}});
 
-loadMe();
+loadMe().then(()=>{if(!me&&location.hash==='#daftar'){setMode('up');view(true)}});
 /* ---------- Paket ---------- */
 let hasPk=false;
 const PK_HOST={tiktok:['tiktok.com'],instagram:['instagram.com'],youtube:['youtube.com','youtu.be'],facebook:['facebook.com','fb.watch','fb.com'],telegram:['t.me'],twitter:['twitter.com','x.com']};
@@ -520,7 +530,7 @@ function showPk(list){const box=$('#pkbox');box.textContent='';
   const msg=el('div','err'),go=el('button','','Beli sekarang');go.type='submit';go.style.width='100%';go.disabled=true;panel.append(msg,go);
   // tombol aktif hanya jika semua link sudah benar
   function ready(){go.disabled=fields.some(x=>pkCheck(x.inp.value.trim(),x.g.plat,x.g.kind)!=='')}
-  open.onclick=()=>{open.classList.add('hide');panel.classList.remove('hide');fields[0].inp.focus()};
+  open.onclick=()=>{if(!me){askLogin();return}open.classList.add('hide');panel.classList.remove('hide');fields[0].inp.focus()};
   f.onsubmit=async e=>{e.preventDefault();
    for(const x of fields){const er=pkCheck(x.inp.value.trim(),x.g.plat,x.g.kind);if(er){note(msg,'',er);x.inp.focus();return}}
    const jobs=fields.flatMap(x=>x.g.items.map(i=>({i,target:x.inp.value.trim()})));
