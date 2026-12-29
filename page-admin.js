@@ -32,7 +32,7 @@ module.exports = {
 <section class="box"><p class="lbl">Pesanan menunggu saldo Sprint Pedia</p><div class="saldo" id="qcount">…</div></section>
 </div></div>
 
-<div data-p="ord" class="hide"><section class="box"><h2>Riwayat pesanan pembeli</h2>
+<div data-p="ord" class="hide"><section class="box ordbox"><h2>Riwayat pesanan pembeli</h2>
 <input id="o_q" placeholder="Cari username pembeli" autocapitalize="none" style="margin-top:12px">
 <button type="button" id="o_run" style="width:100%">Proses pesanan menunggu</button><div class="err" id="o_runmsg" role="status"></div>
 <div class="amts" id="o_f"><button type="button" class="chip" data-s="all" aria-pressed="true">Semua</button><button type="button" class="chip" data-s="queued" aria-pressed="false">Menunggu</button><button type="button" class="chip" data-s="pending" aria-pressed="false">Pending</button><button type="button" class="chip" data-s="processing" aria-pressed="false">Diproses</button><button type="button" class="chip" data-s="success" aria-pressed="false">Sukses</button><button type="button" class="chip" data-s="partial" aria-pressed="false">Sebagian</button><button type="button" class="chip" data-s="error" aria-pressed="false">Error</button></div>
@@ -61,13 +61,13 @@ module.exports = {
 <div id="recres" style="margin-top:8px"></div></section></div>
 
 <div data-p="pk" class="hide">
-<section class="box"><h2>Daftar Paket FYP</h2><div id="pklist" style="margin-top:8px"></div></section>
-<section class="box"><h2 id="pkttl">Buat paket</h2>
+<section class="box"><h2>Daftar paket FYP</h2><div id="pklist" style="margin-top:8px"></div></section>
+<section class="box pkform"><h2 id="pkttl">Buat paket</h2>
 <label for="pk_name">Nama paket (boleh kosong)</label><input id="pk_name" maxlength="60">
-<label for="pk_sid">ID layanan</label><input id="pk_sid" autocapitalize="none" autocomplete="off">
+<div class="pkadd"><label for="pk_sid">ID layanan</label><input id="pk_sid" autocapitalize="none" autocomplete="off">
 <label for="pk_label">Nama layanan yang dilihat pembeli</label><input id="pk_label" maxlength="40" placeholder="Contoh: Like TikTok">
 <label for="pk_qty">Jumlah untuk layanan ini</label><input id="pk_qty" inputmode="numeric" placeholder="Contoh: 200">
-<button type="button" class="ghost" id="pk_add">Tambah layanan ke paket</button>
+<button type="button" class="ghost" id="pk_add">Tambah layanan ke paket</button></div>
 <div id="pkitems" style="margin-top:8px"></div>
 <div class="err" id="pkmsg" role="status"></div><button type="button" id="pk_save" style="width:100%">Simpan paket</button>
 <button type="button" class="ghost" id="pk_new" style="width:100%">Kosongkan / buat baru</button></section></div>
@@ -157,25 +157,29 @@ const OG={success:['Sukses','approved'],queued:['Menunggu',''],pending:['Pending
 
 function ordTools(o){const w=document.createElement('div');
  const act=async(url,body,ask)=>{if(!confirm(ask))return;try{const d=await post(url,body);if(!d.status)alert(errOf(d));loadOrd()}catch{alert('Tidak bisa terhubung ke server.')}};
- const sel=document.createElement('select');[['pending','Pending'],['processing','Diproses'],['success','Sukses'],['partial','Sebagian'],['error','Error']].forEach(x=>sel.add(new Option(x[1],x[0])));
- if(o.grp!=='queued')sel.value=o.grp;
- const b=document.createElement('button');b.type='button';b.className='ghost';b.textContent='Ubah status';
- b.onclick=()=>act('/api/admin/orders/status',{id:o.id,status:sel.value},sel.value==='error'?'Ubah ke Error? Saldo '+rp(o.price)+' dikembalikan ke pembeli. Pesanan di Sprint Pedia tidak ikut batal.':o.grp==='error'?'Ubah status? Saldo '+rp(o.price)+' akan DITARIK lagi dari pembeli.':'Ubah status pesanan ini?');
- w.append(sel,b);
- if(o.grp==='queued'){const h=document.createElement('button');h.type='button';h.className='ghost';h.textContent='Hapus pesanan';
+ const det=document.createElement('details');det.className='stmenu';
+ const sm=document.createElement('summary');sm.textContent='Ubah status';
+ const grid=document.createElement('div');grid.className='stgrid';
+ [['pending','Pending'],['processing','Diproses'],['success','Sukses'],['partial','Sebagian'],['error','Error']].forEach(x=>{
+  const c=btn(x[1],'stc',()=>act('/api/admin/orders/status',{id:o.id,status:x[0]},x[0]==='error'?'Ubah ke Error? Saldo '+rp(o.price)+' dikembalikan ke pembeli. Pesanan di Sprint Pedia tidak ikut batal.':o.grp==='error'?'Ubah status ke '+x[1]+'? Saldo '+rp(o.price)+' akan DITARIK lagi dari pembeli.':'Ubah status pesanan ini ke '+x[1]+'?'));
+  c.dataset.s=x[0];if(o.grp===x[0]){c.disabled=true;c.setAttribute('aria-current','true')}grid.append(c)});
+ det.append(sm,grid);w.append(det);
+ if(o.grp==='queued'){const h=document.createElement('button');h.type='button';h.className='ghost delord';h.textContent='Hapus pesanan';
   h.onclick=()=>act('/api/admin/orders/delete',{id:o.id},'Hapus pesanan ini? Saldo '+rp(o.price)+' dikembalikan.');w.append(h)}
  return w}
 async function loadOrd(){const box=$('#o_list');
  try{const d=await api('/api/admin/orders?status='+ofil+'&q='+encodeURIComponent($('#o_q').value.trim()));box.textContent='';
   if(!d.status){box.textContent=errOf(d);return}
   if(!d.data.length){box.textContent='Belum ada pesanan.';return}
-  fill(box,d.data,o=>{const r=document.createElement('div');r.className='orow';
+  fill(box,d.data,o=>{const r=document.createElement('div');r.className='orow';r.dataset.g=o.grp;
    const h=document.createElement('div');h.className='ohd';const n=document.createElement('b');n.textContent=o.service_name||'Pesanan #'+o.id;
    const g=OG[o.grp]||[o.grp,''];const s=document.createElement('span');s.className='pill '+g[1];s.textContent=g[0];h.append(n,s);
    const m=document.createElement('p');m.className='muted';m.textContent=o.username+(o.created_at?' · '+new Date(o.created_at).toLocaleString('id-ID',{dateStyle:'medium',timeStyle:'short'}):'');
    const t=document.createElement('p');t.className='tg muted';t.textContent=o.target||'';
-   const v=document.createElement('p');v.className='ov';v.textContent=(o.quantity?'Jumlah '+Number(o.quantity).toLocaleString('id-ID')+' | ':'')+rp(o.price);
-   r.append(h,m,t,v);
+   const v=document.createElement('p');v.className='ov';[['Jumlah',o.quantity?Number(o.quantity).toLocaleString('id-ID'):'-'],['Harga',rp(o.price)]].forEach(x=>{const c=document.createElement('span'),k=document.createElement('small'),val=document.createElement('b');k.textContent=x[0];val.textContent=x[1];c.append(k,val);v.append(c)});
+   const tr=document.createElement('div');tr.className='otg';tr.append(t);
+   if(o.target){const cp=btn('Salin','ghost',async()=>{try{await navigator.clipboard.writeText(o.target);cp.textContent='Tersalin'}catch{cp.textContent='Gagal'}setTimeout(()=>cp.textContent='Salin',1500)});tr.append(cp)}
+   r.append(h,m,tr,v);
    if(o.stuck)r.append(stuckBox(o));else r.append(ordTools(o));
    
    return r})}catch{}}
@@ -490,14 +494,21 @@ function pkRow(title,sub2,buttons){const row=document.createElement('div');row.c
  const tx=document.createElement('div');tx.className='rtx';tx.style.gridColumn='1 / 3';
  const b=document.createElement('b');b.textContent=title;const s=document.createElement('small');s.textContent=sub2;s.style.whiteSpace='pre-line';tx.append(b,s);
  const bar=document.createElement('div');bar.className='rbar';bar.append(...buttons);row.append(tx,bar);return row}
+function pkCard(p,buttons){const mk=(t,c,x)=>{const e=document.createElement(t);e.className=c||'';if(x!=null)e.textContent=x;return e};
+ const card=mk('article','pkc'),head=mk('div','pkc-h');let total=0,miss=false;const ul=mk('ul');
+ p.items.forEach(i=>{if(i.missing)miss=true;else total+=Math.ceil(i.qty*i.price/1000);
+  const li=mk('li',i.missing?'bad':''),tx=mk('div');tx.append(mk('b','',i.label||i.name),mk('small','','ID '+i.sid+(i.missing?', layanan tidak tersedia':i.avg_time?', waktu '+i.avg_time:'')));
+  li.append(tx,mk('span','pkc-q',Number(i.qty||0).toLocaleString('id-ID')));ul.append(li)});
+ const nm=mk('div');nm.append(mk('h3','',p.name),mk('small','',p.items.length+' layanan'));const pr=mk('div','pkc-p');pr.append(mk('small','','Harga jual'),mk('strong','',miss?'Perlu diperbaiki':rp(total)));head.append(nm,pr);
+ const bar=mk('div','pkc-a');bar.append(...buttons);card.append(head,ul,bar);return card}
 function drawPkItems(){const box=$('#pkitems');box.textContent='';$('#pkttl').textContent=pkId?'Ubah paket':'Buat paket';
  PKI.forEach((x,i)=>box.append(pkRow(x.qty+' '+(x.label||x.name),'ID '+x.sid+' | '+x.name+' | ⏱ '+(x.avg_time||'belum ada data'),[btn('Hapus','ghost',()=>{PKI.splice(i,1);drawPkItems()})])))}
 function pkReset(){PKI=[];pkId='';$('#pk_name').value='';$('#pk_sid').value='';$('#pk_label').value='';$('#pk_qty').value='';drawPkItems()}
 async function loadPk(){const box=$('#pklist');try{const d=await api('/api/admin/packages');if(!d.status){box.textContent=errOf(d);return}
- box.textContent=d.data.length?'':'Belum ada paket.';
- d.data.forEach(p=>box.append(pkRow(p.name,p.items.map(i=>i.qty+' '+(i.label||i.name)).join(' + '),[
-  btn('Ubah','ghost',()=>{pkId=p.id;PKI=p.items.slice();$('#pk_name').value=p.name;say($('#pkmsg'),true,'');drawPkItems()}),
-  btn('Hapus','ghost',async()=>{if(!confirm('Hapus paket '+p.name+'?'))return;await post('/api/admin/packages',{remove:p.id});if(pkId===p.id)pkReset();loadPk()})])))}catch{box.textContent='Gagal memuat paket.'}}
+ box.textContent=d.data.length?'':'Belum ada paket. Buat paket pertama di formulir Buat paket.';
+ d.data.forEach(p=>box.append(pkCard(p,[
+  btn('Ubah','ghost',()=>{pkId=p.id;PKI=p.items.slice();$('#pk_name').value=p.name;say($('#pkmsg'),true,'');drawPkItems();$('#pkttl').scrollIntoView({behavior:'smooth',block:'start'})}),
+  btn('Hapus','ghost danger',async()=>{if(!confirm('Hapus paket '+p.name+'?'))return;await post('/api/admin/packages',{remove:p.id});if(pkId===p.id)pkReset();loadPk()})])))}catch{box.textContent='Gagal memuat paket.'}}
 $('#pk_add').onclick=async()=>{const m=$('#pkmsg'),sid=$('#pk_sid').value.trim(),qty=parseInt($('#pk_qty').value,10)||0,label=$('#pk_label').value.trim();
  if(!sid||!qty||!label){say(m,false,'Isi ID layanan, nama layanan, dan jumlah.');return}
  if(PKI.length>=10){say(m,false,'Maksimal 10 layanan per paket.');return}

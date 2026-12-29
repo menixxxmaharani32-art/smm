@@ -662,3 +662,95 @@ body.lock{overflow:visible}
 .pk-hint{display:block;min-height:1.2em;margin-top:6px;color:var(--muted)}
 .pk-hint.ok{color:var(--ok)}
 .pk-hint.bad{color:var(--danger)}
+
+/* ===== Admin: pesanan ===== */
+main.adm .ordbox,main [data-p=ord] .ordbox{grid-column:1/-1}
+#o_f{flex-wrap:nowrap;overflow-x:auto;padding:4px 0;scrollbar-width:none}
+#o_f .chip{flex:none}
+#o_list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:12px}
+#o_list>button{grid-column:1/-1}
+#o_list .orow,#o_list .orow:first-child{--st:var(--accent);padding:14px;background:var(--surface2);border:1px solid var(--line);border-left:4px solid var(--st);border-radius:16px;min-width:0}
+#o_list [data-g=success]{--st:var(--ok)!important}
+#o_list [data-g=error]{--st:var(--danger)!important}
+#o_list :is([data-g=queued],[data-g=pending],[data-g=partial]){--st:var(--warn)!important}
+#o_list .ohd{align-items:flex-start}
+#o_list .ohd .pill{background:transparent;color:var(--st);border-color:var(--st)}
+.otg{display:flex;align-items:center;gap:8px;margin-top:10px;padding:6px 6px 6px 10px;background:var(--field);border-radius:10px}
+.otg .tg{flex:1;min-width:0;margin:0!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.otg button{flex:none;width:auto;margin:0;min-height:32px;padding:4px 12px;font-size:.78rem}
+#o_list .ov{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.ov small{display:block;color:var(--muted);font-size:.75rem}
+.ov b{font-size:1rem}
+#o_list .orow select{width:100%;margin:0 0 8px}
+#o_list .orow>div:last-child button{margin:0 8px 0 0}
+
+/* ===== Admin: paket FYP ===== */
+#pklist{display:grid;gap:12px}
+.pkc{border:1px solid var(--line);border-radius:18px;background:var(--surface2);overflow:hidden}
+.pkc-h{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:13px 14px;background:var(--accent-soft)}
+.pkc-h h3{margin:0;font-size:.98rem;overflow-wrap:anywhere}
+.pkc-h strong{color:var(--accent);white-space:nowrap}
+.pkc ul,.pk-items{list-style:none;margin:0;padding:0}
+.pkc ul{padding:0 14px}
+.pkc li,.pk-items li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-bottom:1px dashed var(--line)}
+.pkc li div{min-width:0;overflow-wrap:anywhere}
+.pkc li b{display:block;font-size:.88rem}
+.pkc li small{color:var(--muted);font-size:.76rem}
+.pkc li.bad small{color:var(--danger)}
+.pkc-q{font-weight:800}
+.pkc-a{display:flex;gap:8px;padding:12px 14px}
+.pkc-a button{flex:1;margin:0}
+.pkc-a .danger{color:var(--danger)}
+.pkadd{margin-top:14px;padding:2px 12px 12px;border:1px dashed var(--line2);border-radius:14px}
+.pkadd button{width:100%}
+
+/* ===== Pembeli: kartu paket ===== */
+.pk-items li{font-size:.85rem}
+.pk-items span{min-width:0;overflow-wrap:anywhere}
+.pk-price{margin:12px 0 10px;font-size:1.25rem;font-weight:800;color:var(--accent)}
+.pk .pk-go{width:100%;margin:0}
+
+/* ===== Tombol kembali ke dasbor ===== */
+#a_back{position:fixed;top:calc(14px + env(safe-area-inset-top,0px));left:14px;z-index:30;display:inline-flex;align-items:center;gap:6px;width:auto;margin:0;min-height:42px;padding:6px 16px 6px 6px;border:1px solid var(--line2);border-radius:999px;background:var(--surface2);color:var(--ink);box-shadow:0 10px 24px -14px rgba(0,0,0,.55);font-size:.85rem;font-weight:700}
+#a_back svg{width:30px;height:30px;padding:6px;border-radius:50%;background:var(--accent);color:#fff;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}
+#a_back:active svg,#a_back:hover svg{transform:translateX(-2px)}
+main.auth{padding-top:72px}
+
+/* ===== Tombol ubah status ===== */
+#o_list .orow>div:last-child .stmenu button{margin:0}
+.stmenu summary{display:flex;justify-content:space-between;align-items:center;min-height:44px;padding:8px 14px;border-radius:12px;background:var(--accent-soft);color:var(--accent);font-weight:800;font-size:.88rem;cursor:pointer;list-style:none}
+.stmenu summary::-webkit-details-marker{display:none}
+.stmenu summary::after{content:"";width:8px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .2s}
+.stmenu[open] summary::after{transform:rotate(225deg)}
+.stgrid{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;padding-top:8px}
+#o_list .stgrid .stc{--c:var(--warn);grid-column:span 2;width:100%;min-height:42px;padding:6px;border:1.5px solid var(--c);border-radius:12px;background:transparent;color:var(--c);box-shadow:none;font-size:.8rem;font-weight:800}
+#o_list .stgrid .stc:nth-child(n+4){grid-column:span 3}
+#o_list .stc[data-s=processing]{--c:var(--accent)}
+#o_list .stc[data-s=success]{--c:var(--ok)}
+#o_list .stc[data-s=error]{--c:var(--danger)}
+#o_list .stc:disabled{background:var(--c);color:var(--surface2);opacity:1;cursor:default}
+#o_list .orow .delord{width:100%;margin:8px 0 0;color:var(--danger)}
+
+/* ===== Paket FYP: admin ===== */
+.pkc{border-color:var(--line2);box-shadow:0 14px 28px -22px rgba(0,0,0,.6)}
+.pkc-h{background:linear-gradient(135deg,var(--btn1),var(--btn2));color:#fff;padding:16px}
+.pkc-h h3,.pkc-h strong{color:#fff}
+.pkc-h small{display:block;font-size:.74rem;opacity:.85}
+.pkc-p{text-align:right}
+.pkc-p strong{font-size:1.2rem}
+.pkc li:last-child,.pk-items li:last-child{border-bottom:0}
+.pkc-q{padding:4px 12px;border-radius:999px;background:var(--accent-soft);color:var(--accent);font-size:.85rem}
+.pkc-a button:first-child{background:var(--accent-soft);color:var(--accent);border-color:transparent}
+.pkform input{border-radius:12px}
+.pkadd{background:var(--accent-soft);border-color:var(--accent)}
+#pkitems .rrow{margin-bottom:8px;border-left:4px solid var(--accent)}
+
+/* ===== Paket FYP: pembeli ===== */
+.box.pk{overflow:hidden;border-color:var(--accent)}
+.pk-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.pk-top b{padding:4px 12px;border-radius:999px;background:linear-gradient(135deg,var(--btn1),var(--btn2));color:#fff;font-size:.76rem}
+.pk-top span{color:var(--muted);font-size:.76rem}
+.pk-items b{color:var(--accent)}
+.pk-foot{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-top:10px;padding-top:12px;border-top:1px solid var(--line)}
+.pk-foot .pk-price{margin:0}
+.pk-foot .pk-go{flex:1 1 130px;width:auto;min-height:44px}

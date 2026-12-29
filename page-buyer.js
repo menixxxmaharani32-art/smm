@@ -4,6 +4,7 @@ module.exports = {
   body: `
 <header class="topbar"><div class="brand"><span class="logo">A<img class="logo-img" src="/logo" alt="" onerror="this.remove()" onload="this.parentNode.classList.add('has-img')"></span><span>Alzz Pedia</span></div><button type="button" class="theme-btn" id="themeBtn" aria-label="Ganti tema" title="Ganti tema"><svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg><svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button></header>
 <div id="mt" class="hide" role="alert"><div class="mt-in"><span class="logo mt-logo">A<img class="logo-img" src="/logo" alt="" onerror="this.remove()" onload="this.parentNode.classList.add('has-img')"></span><h1>Sedang maintenance</h1><p class="muted" id="mt_msg"></p><button type="button" id="mt_re">Muat ulang</button></div></div>
+<button type="button" id="a_back" class="hide"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Kembali ke dasbor</button>
 <h1 id="ttl">Masuk</h1>
 <p class="muted" id="sub"></p>
 
@@ -172,11 +173,12 @@ $('#af').onsubmit=async e=>{e.preventDefault();if(mode==='up'&&$('#a_pass').valu
 const guestBar=el('button','','Masuk / Daftar');guestBar.type='button';guestBar.className='hide';guestBar.style.cssText='width:100%;margin-bottom:12px';
 $('#app').prepend(guestBar);
 function view(login){
- $('#auth').classList.toggle('hide',!login);$('#app').classList.toggle('hide',login);
+ $('#auth').classList.toggle('hide',!login);$('#a_back').classList.toggle('hide',!login);$('#app').classList.toggle('hide',login);
  $('#who').classList.toggle('hide',!me);guestBar.classList.toggle('hide',!!me);
  const mn=document.querySelector('main');mn.classList.toggle('auth',login);mn.classList.toggle('in-app',!login);head()}
 function askLogin(){closeSheet();setMode('in');view(true);window.scrollTo(0,0)}
 guestBar.onclick=askLogin;
+$('#a_back').onclick=()=>{view(false);window.scrollTo(0,0)};
 function setMe(u){me=u;view(false);
  if(u){$('#uname').textContent=u.username;setBal(u.balance)}
  if(!loaded)loadCatalog()}
@@ -513,10 +515,12 @@ function showPk(list){const box=$('#pkbox');box.textContent='';
   if(p.name!=='Paket FYP')card.append(el('small','muted',p.name));
   const open=el('button','','Pesan sekarang');open.type='button';open.style.width='100%';
   // gaya disamakan dengan kartu layanan biasa (.svc)
-  const name=el('div','',title);name.style.cssText='font-size:.85rem;font-weight:700;line-height:1.32';
-  const price=el('div','',rp(total));price.style.cssText='margin:8px 0 10px;font-size:1.04rem;font-weight:800;line-height:1.1;letter-spacing:-.01em;color:var(--accent)';
-  open.style.cssText='width:100%;margin:0;min-height:0;padding:9px 6px;border-radius:11px;background:var(--accent-soft);color:var(--accent);box-shadow:none;font-size:.78rem;font-weight:800';
-  card.append(name,price,open);
+  const name=el('ul','pk-items');p.items.forEach(i=>{const li=el('li');li.append(el('span','',i.label||i.name),el('b','',i.qty.toLocaleString('id-ID')));name.append(li)});
+  const price=el('div','pk-price',rp(total));
+  open.className='pk-go';
+  const top=el('div','pk-top');top.append(el('b','','Paket FYP'),el('span','',p.items.length+' layanan'));
+  const foot=el('div','pk-foot'),cost=el('div');cost.append(el('small','muted','Total bayar'),price);foot.append(cost,open);
+  card.append(top,name,foot);
   // popup pesan: sama seperti layanan biasa, isiannya hanya link
   open.onclick=()=>{if(!me){askLogin();return}closeSheet();
   const f=el('form','box');f.id='pkf';f.autocomplete='off';f.noValidate=true;
