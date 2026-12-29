@@ -754,3 +754,20 @@ main.auth{padding-top:72px}
 .pk-foot{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-top:10px;padding-top:12px;border-top:1px solid var(--line)}
 .pk-foot .pk-price{margin:0}
 .pk-foot .pk-go{flex:1 1 130px;width:auto;min-height:44px}
+
+/* ===== Gaya lembut: transparan, bercahaya, kartu ramping ===== */
+#o_list,#pklist,#pkbox:not(.hide){display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),330px));justify-content:center;align-items:start;gap:14px}
+#pkbox>.pk{width:100%;margin:0}
+#o_list .orow,#o_list .orow:first-child,.pkc,.box.pk{border:1px solid color-mix(in srgb,var(--accent) 28%,transparent);border-radius:20px;background:color-mix(in srgb,var(--accent) 5%,transparent);box-shadow:0 0 22px -10px color-mix(in srgb,var(--accent) 65%,transparent);transition:box-shadow .35s ease,border-color .35s ease}
+#o_list .orow,#o_list .orow:first-child{border-color:color-mix(in srgb,var(--st) 32%,transparent);background:color-mix(in srgb,var(--st) 5%,transparent);box-shadow:0 0 22px -11px color-mix(in srgb,var(--st) 70%,transparent)}
+@media (hover:hover){.pkc:hover,.box.pk:hover{border-color:color-mix(in srgb,var(--accent) 55%,transparent);box-shadow:0 0 30px -8px color-mix(in srgb,var(--accent) 70%,transparent)}}
+.pkc-h{background:color-mix(in srgb,var(--accent) 10%,transparent);color:var(--ink);border-bottom:1px solid color-mix(in srgb,var(--accent) 18%,transparent)}
+.pkc-h h3{color:var(--ink)}
+.pkc-h strong{color:var(--accent);text-shadow:0 0 14px color-mix(in srgb,var(--accent) 45%,transparent)}
+.pk-top b,.pk .pk-go,.pkc-a button,#pk_save,#pk_add,#o_run,#bgo,#pkf button[type=submit]{background:color-mix(in srgb,var(--accent) 13%,transparent);color:var(--accent);border:1px solid color-mix(in srgb,var(--accent) 40%,transparent);box-shadow:0 0 16px -7px var(--accent);transition:background .3s,box-shadow .3s,transform .2s}
+.pkc-a button:first-child{background:color-mix(in srgb,var(--accent) 16%,transparent);border-color:color-mix(in srgb,var(--accent) 45%,transparent)}
+.pkc-a .danger{color:var(--danger);background:color-mix(in srgb,var(--danger) 8%,transparent);border-color:color-mix(in srgb,var(--danger) 30%,transparent);box-shadow:none}
+#o_list .stgrid .stc{border:1px solid color-mix(in srgb,var(--c) 40%,transparent);background:color-mix(in srgb,var(--c) 7%,transparent);transition:background .3s,box-shadow .3s}
+#o_list .stc:disabled{background:color-mix(in srgb,var(--c) 22%,transparent);color:var(--c);border-color:var(--c);box-shadow:0 0 14px -4px var(--c)}
+.stmenu[open] .stgrid{animation:rise .3s ease}
+#a_back svg{background:color-mix(in srgb,var(--accent) 15%,transparent);color:var(--accent);box-shadow:0 0 14px -5px var(--accent)}
