@@ -238,7 +238,7 @@ label.stp~label.stp{margin-top:14px}
 #recbox{border-color:var(--line2)}
 #recbox h2 .badge{margin-left:8px;vertical-align:middle}
 #cmsg{margin-top:6px;font-size:.88rem}
-#bname{font-size:1.05rem;overflow-wrap:anywhere}
+:is(#bname,#pkname){font-size:1.05rem;overflow-wrap:anywhere}
 .meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px}
 .price{margin-right:4px;font-size:.88rem;font-weight:800;color:var(--accent)}
 .tag{padding:2px 9px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--muted);font-size:.74rem;font-weight:600}
@@ -252,18 +252,18 @@ label.stp~label.stp{margin-top:14px}
 
 /* ---------- lembar pesan ---------- */
 .sheet-ov{position:fixed;inset:0;z-index:55;background:var(--scrim);animation:fade .25s ease backwards!important}
-#bf{position:fixed;z-index:60;top:auto;left:0;right:0;bottom:0;width:100%;max-width:560px;max-height:92vh;margin:0 auto;overflow:auto;overscroll-behavior:contain;
+:is(#bf,#pkf){position:fixed;z-index:60;top:auto;left:0;right:0;bottom:0;width:100%;max-width:560px;max-height:92vh;margin:0 auto;overflow:auto;overscroll-behavior:contain;
   padding:10px 20px calc(20px + env(safe-area-inset-bottom));border:1px solid var(--line2);border-bottom:0;border-radius:28px 28px 0 0;background:var(--surface);
   box-shadow:0 -24px 60px -20px rgba(0,0,0,.55);animation:sheetUp .36s var(--ease) backwards}
 @keyframes sheetUp{from{opacity:0;transform:translateY(46px)}to{opacity:1;transform:none}}
 .sheet-grab{width:42px;height:4px;margin:0 auto 12px;border-radius:4px;background:var(--line2)}
-#bf .top{align-items:flex-start;margin-top:2px}
-#bf .top .lbl{margin-bottom:4px}
-#bf>p.muted{margin-top:6px;font-size:.85rem}
+:is(#bf,#pkf) .top{align-items:flex-start;margin-top:2px}
+:is(#bf,#pkf) .top .lbl{margin-bottom:4px}
+:is(#bf,#pkf)>p.muted{margin-top:6px;font-size:.85rem}
 .total-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:18px;padding:14px 16px;border:1px solid var(--line);border-radius:15px;background:var(--field)}
 .total-row .muted{font-size:.88rem}
-#bf .total{font-size:1.4rem;color:var(--accent)}
-#bf button[type=submit]{margin-top:14px}
+:is(#bf,#pkf) .total{font-size:1.4rem;color:var(--accent)}
+:is(#bf,#pkf) button[type=submit]{margin-top:14px}
 .note-warn{margin-top:10px;padding:9px 12px;border:1px solid var(--warn);border-radius:12px;background:var(--warn-soft);color:var(--warn);font-size:.8rem;line-height:1.45}
 #notice{border-color:var(--warn)}
 
@@ -606,8 +606,8 @@ body{overscroll-behavior-y:none}
 /* Bagian di luar layar tidak ikut dirender */
 .stat,.rrow,.orow,.rr{content-visibility:auto;contain-intrinsic-size:auto 90px}
 /* Layer GPU hanya untuk elemen yang memang bergerak */
-.tabs,.toast,#bf,.sheet-ov,.lb-card{transform:translateZ(0);backface-visibility:hidden}
-#bf{will-change:transform,opacity}
+.tabs,.toast,:is(#bf,#pkf),.sheet-ov,.lb-card{transform:translateZ(0);backface-visibility:hidden}
+:is(#bf,#pkf){will-change:transform,opacity}
 .tab-ind{will-change:transform}
 .svc{contain:layout style}
 /* Layar sentuh: matikan efek hover (sering "menempel" dan bikin patah-patah) */
@@ -641,7 +641,7 @@ body{overscroll-behavior-y:none}
 /* Tidak mengunci scroll body (memicu layout ulang seluruh daftar); overlay yang menahan sentuhan */
 body.lock{overflow:visible}
 .sheet-ov{touch-action:none}
-#bf{box-shadow:0 -10px 28px -14px rgba(0,0,0,.5);animation-duration:.3s}
+:is(#bf,#pkf){box-shadow:0 -10px 28px -14px rgba(0,0,0,.5);animation-duration:.3s}
 .sheet-ov{animation-duration:.2s!important}
 .svc{-webkit-user-select:none;user-select:none}
 .svc[aria-pressed]{transition:transform .18s var(--ease),border-color .12s,background-color .12s}

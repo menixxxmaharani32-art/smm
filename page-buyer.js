@@ -363,11 +363,11 @@ function drawAvg(x){const b=$('#bavg');b.textContent='';const P=avgParts(x.avg_t
  b.classList.remove('hide')}
 function choose(x){sel=x;$('#bf').classList.remove('hide');$('#bname').textContent=x.name;$('#binfo').textContent='Jumlah '+x.min+' sampai '+x.max;drawAvg(x);
  $('#b_qty').value=x.min||'';$('#bmsg').textContent='';calc();$('#bov').classList.remove('hide');document.body.classList.add('lock')}
-function closeSheet(){$('#bf').classList.add('hide');$('#bov').classList.add('hide');document.body.classList.remove('lock');sel=null;
+function closeSheet(){const pk=$('#pkf');if(pk)pk.remove();$('#bf').classList.add('hide');$('#bov').classList.add('hide');document.body.classList.remove('lock');sel=null;
  if(selEl){selEl.setAttribute('aria-pressed','false');selEl=null}}
 function toast(t){const o=document.querySelector('.toast');if(o)o.remove();const e=el('div','toast',t);e.setAttribute('role','status');document.body.append(e);setTimeout(()=>e.remove(),2600)}
 $('#bclose').onclick=closeSheet;$('#bov').onclick=closeSheet;
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#bf').classList.contains('hide')&&!document.querySelector('.lb'))closeSheet()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&(!$('#bf').classList.contains('hide')||$('#pkf'))&&!document.querySelector('.lb'))closeSheet()});
 const SL={pending:'Pending',processing:'Diproses',success:'Sukses',partial:'Sebagian',error:'Error'};
 function calc(){if(!sel)return;const q=Number($('#b_qty').value)||0;tot=Math.ceil(q*sel.price/1000);$('#total').textContent=rp(tot);
  note($('#bmsg'),'',(q&&(q<sel.min||(sel.max&&q>sel.max)))?'Jumlah harus antara '+sel.min+' dan '+sel.max+'.':'')}
@@ -504,37 +504,43 @@ function pkCheck(link,plat,kind){if(!link)return'Tempel link dulu.';let u;
  return''}
 function showPk(list){const box=$('#pkbox');box.textContent='';
  list=list.filter(p=>p.items.length&&p.items.every(i=>!i.missing));hasPk=list.length>0;
- list.forEach(p=>{const f=el('form','box pk');f.autocomplete='off';f.noValidate=true;
+ list.forEach(p=>{const card=el('div','box pk');
   const title=p.items.map(i=>i.qty.toLocaleString('id-ID')+' '+(i.label||i.name)).join(' + ');
   let total=0;const groups={};
   p.items.forEach(i=>{total+=Math.ceil(i.qty*i.price/1000);
    const text=i.name+' '+(i.label||''),plat=pkPlat(text),kind=pkKind(text),key=plat+'|'+(kind==='profil'?'profil':'post');
    const g=groups[key]||(groups[key]={plat,kind:'bebas',items:[]});if(kind!=='bebas')g.kind=kind;g.items.push(i)});
-  if(p.name!=='Paket FYP')f.append(el('small','muted',p.name));
-  const open=el('button','','Beli');open.type='button';open.style.width='100%';
-  const panel=el('div','hide');
+  if(p.name!=='Paket FYP')card.append(el('small','muted',p.name));
+  const open=el('button','','Pesan sekarang');open.type='button';open.style.width='100%';
   // gaya disamakan dengan kartu layanan biasa (.svc)
   const name=el('div','',title);name.style.cssText='font-size:.85rem;font-weight:700;line-height:1.32';
   const price=el('div','',rp(total));price.style.cssText='margin:8px 0 10px;font-size:1.04rem;font-weight:800;line-height:1.1;letter-spacing:-.01em;color:var(--accent)';
   open.style.cssText='width:100%;margin:0;min-height:0;padding:9px 6px;border-radius:11px;background:var(--accent-soft);color:var(--accent);box-shadow:none;font-size:.78rem;font-weight:800';
-  f.append(name,price,open,panel);
+  card.append(name,price,open);
+  // popup pesan: sama seperti layanan biasa, isiannya hanya link
+  open.onclick=()=>{if(!me){askLogin();return}closeSheet();
+  const f=el('form','box');f.id='pkf';f.autocomplete='off';f.noValidate=true;
+  const x=el('button','ghost icon-btn');x.type='button';x.setAttribute('aria-label','Tutup');x.innerHTML=$('#bclose').innerHTML;x.onclick=closeSheet;
+  const h=el('h2','',title);h.id='pkname';const t=el('div');t.append(el('p','lbl','Paket FYP'),h);const top=el('div','top');top.append(t,x);
+  f.append(el('div','sheet-grab'),top);
   // satu kolom link; baru jadi dua jika paket mencampur layanan profil dan video
-  const fields=Object.values(groups).map(g=>{const w=el('div','pk-field');
-   const label='Link '+(PK_NAMA[g.plat]?PK_NAMA[g.plat]+' ':'')+(g.kind==='profil'?'profil':g.kind==='post'?'video/postingan':'target');
-   const inp=el('input');inp.type='url';inp.placeholder='Tempel link di sini';inp.autocapitalize='none';inp.setAttribute('aria-label',label);
-   const paste=el('button','ghost','Tempel');paste.type='button';
-   const line=el('div','pk-line');line.append(inp,paste);const hint=el('small','pk-hint');
+  const many=Object.keys(groups).length>1;
+  const fields=Object.values(groups).map(g=>{
+   const label=many?'Link '+(PK_NAMA[g.plat]?PK_NAMA[g.plat]+' ':'')+(g.kind==='profil'?'profil':g.kind==='post'?'video/postingan':'target'):'Link target';
+   const inp=el('input');inp.inputMode='url';inp.placeholder='https://';inp.autocapitalize='none';inp.setAttribute('aria-label',label);
+   const hint=el('small','pk-hint');
    const check=()=>{const v=inp.value.trim(),er=v?pkCheck(v,g.plat,g.kind):'';hint.textContent=v?(er||'✓ Link cocok'):'';hint.className='pk-hint'+(v?(er?' bad':' ok'):'');return er};
-   inp.oninput=()=>{check();ready()};paste.onclick=async()=>{try{inp.value=(await navigator.clipboard.readText()).trim();check();ready()}catch{inp.focus();hint.textContent='Tahan kolom lalu pilih Tempel.'}};
-   w.append(el('label','',label),line,hint);panel.append(w);return{g,inp}});
-  const msg=el('div','err'),go=el('button','','Beli sekarang');go.type='submit';go.style.width='100%';go.disabled=true;panel.append(msg,go);
+   inp.oninput=()=>{check();ready()};
+   f.append(el('label','',label),inp,hint);return{g,inp}});
+  f.append(el('p','note-warn','Akun target tidak boleh diprivat. Pesanan pada akun privat bisa gagal.'));
+  const tr=el('div','total-row');tr.append(el('span','muted','Total bayar'),el('div','total',rp(total)));f.append(tr);
+  const msg=el('div','err'),go=el('button','','Pesan sekarang');go.type='submit';go.style.width='100%';go.disabled=true;f.append(msg,go);
   // tombol aktif hanya jika semua link sudah benar
   function ready(){go.disabled=fields.some(x=>pkCheck(x.inp.value.trim(),x.g.plat,x.g.kind)!=='')}
-  open.onclick=()=>{if(!me){askLogin();return}open.classList.add('hide');panel.classList.remove('hide');fields[0].inp.focus()};
   f.onsubmit=async e=>{e.preventDefault();
    for(const x of fields){const er=pkCheck(x.inp.value.trim(),x.g.plat,x.g.kind);if(er){note(msg,'',er);x.inp.focus();return}}
    const jobs=fields.flatMap(x=>x.g.items.map(i=>({i,target:x.inp.value.trim()})));
-   if(!confirm('Beli '+title+' seharga '+rp(total)+'? Pastikan akun tidak diprivat.'))return;
+   if(!confirm('Pesan '+title+' seharga '+rp(total)+'? Pastikan akun tidak diprivat.'))return;
    go.disabled=true;let done=0;
    try{const me2=await (await fetch('/api/buyer/me')).json();
     if(!me2.status||me2.balance<total){note(msg,'','Saldo tidak cukup untuk paket ini.');go.disabled=false;return}
@@ -545,6 +551,7 @@ function showPk(list){const box=$('#pkbox');box.textContent='';
     if(done===jobs.length){note(msg,'ok','Semua pesanan paket berhasil dibuat.');fields.forEach(x=>{x.inp.value='';x.inp.oninput()})}}
    catch{note(msg,'',done+' pesanan berhasil. Koneksi terputus, cek Riwayat sebelum memesan lagi.')}
    loadOrders();refreshBal();ready()};
-  box.append(f)})}
+  $('#bf').after(f);$('#bov').classList.remove('hide');document.body.classList.add('lock')};
+  box.append(card)})}
 `,
 };
